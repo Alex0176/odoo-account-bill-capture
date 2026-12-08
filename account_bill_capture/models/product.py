@@ -17,6 +17,14 @@ class ProductTemplate(models.Model):
         self.write({"bill_ai_created": False})
 
 
+class ProductProduct(models.Model):
+    _inherit = "product.product"
+
+    def action_bill_ai_reviewed(self):
+        """The product form of the variant is built from the template form (button included)."""
+        return self.product_tmpl_id.action_bill_ai_reviewed()
+
+
 class ProductSupplierinfo(models.Model):
     _inherit = "product.supplierinfo"
 
