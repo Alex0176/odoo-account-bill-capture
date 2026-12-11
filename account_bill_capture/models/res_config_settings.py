@@ -7,6 +7,7 @@ class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
     bill_capture_mode = fields.Selection(related="company_id.bill_capture_mode", readonly=False)
+    bill_capture_cash_upload = fields.Boolean(related="company_id.bill_capture_cash_upload", readonly=False)
     bill_unknown_product_mode = fields.Selection(related="company_id.bill_unknown_product_mode", readonly=False)
     bill_general_product = fields.Boolean(related="company_id.bill_general_product", readonly=False)
     bill_supplier_price_update = fields.Selection(related="company_id.bill_supplier_price_update", readonly=False)

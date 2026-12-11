@@ -14,6 +14,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.modules import module as odoo_module
 from odoo.tools import config
 
+from .account_journal import PAYMENT_JOURNALS, RECEIPT_TYPES
+
 from ..engine import files as file_engine
 from ..engine import matching, prompts, schema
 from .account_bill_capture_log import RAW_LIMIT
@@ -120,6 +122,48 @@ class AccountMove(models.Model):
     def _bill_ai_check_rights(self):
         if not (self.env.su or self.env.user.has_group(RIGHTS_GROUP)):
             raise AccessError(_("Only the accounting group may capture bills with AI."))
+
+    bill_ai_convertible = fields.Boolean(compute="_compute_bill_ai_convertible")
+
+    @api.depends("move_type", "state", "journal_id", "line_ids", "company_id.bill_capture_mode")
+    def _compute_bill_ai_convertible(self):
+        """An empty draft entry of a cash, bank or credit card journal with a receipt attached."""
+        for move in self:
+            move.bill_ai_convertible = bool(
+                move.id and move.move_type == "entry" and move.state == "draft" and not move.line_ids
+                and move.journal_id.type in PAYMENT_JOURNALS and move.company_id.bill_capture_mode != "off"
+                and move._bill_receipts())
+
+    def _bill_receipts(self):
+        self.ensure_one()
+        return self.env["ir.attachment"].search(
+            [("res_model", "=", "account.move"), ("res_id", "=", self.id), ("res_field", "=", False),
+             ("mimetype", "in", RECEIPT_TYPES)], order="id")
+
+    def action_bill_from_entry(self):
+        """Create the vendor bill the receipt belongs to. The entry stays as it is."""
+        self.ensure_one()
+        self._bill_ai_check_rights()
+        if not self.bill_ai_convertible:
+            raise UserError(_("Only an empty draft entry of a cash, bank or credit card journal with a "
+                              "receipt can be turned into a vendor bill."))
+        journal = self.env["account.journal"].search(
+            [*self.env["account.journal"]._check_company_domain(self.company_id), ("type", "=", "purchase")],
+            limit=1)
+        if not journal:
+            raise UserError(_("There is no purchase journal."))
+        receipts = self._bill_receipts()
+        # the files are attached before the automatic mode looks at the new draft
+        bill = self.env["account.move"].with_context(bill_capture_skip_auto=True).create(
+            {"move_type": "in_invoice", "journal_id": journal.id, "company_id": self.company_id.id})
+        copies = self.env["ir.attachment"]
+        for receipt in receipts:
+            copies |= receipt.copy({"res_model": "account.move", "res_id": bill.id})
+        bill.message_main_attachment_id = copies[:1]
+        if self.company_id.bill_capture_mode == "auto":
+            bill.bill_ai_state = "queued"
+        return {"type": "ir.actions.act_window", "res_model": "account.move", "res_id": bill.id,
+                "view_mode": "form", "views": [(False, "form")]}
 
     def _bill_ai_is_candidate(self):
         self.ensure_one()

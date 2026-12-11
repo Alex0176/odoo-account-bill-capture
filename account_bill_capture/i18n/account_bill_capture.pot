@@ -1584,3 +1584,44 @@ msgid ""
 " number that exists already are accepted: the bill gets today's date and the "
 "number gets the month, e.g. 01/2023 (11/2026)."
 msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,help:account_bill_capture.field_res_company__bill_capture_cash_upload
+#: model:ir.model.fields,help:account_bill_capture.field_res_config_settings__bill_capture_cash_upload
+msgid ""
+"A PDF or photo uploaded on the dashboard card of a cash, bank or credit card"
+" journal creates a draft vendor bill in the purchase journal (instead of an "
+"empty journal entry). Register the payment from that journal after posting. "
+"Only when reading bills is switched on."
+msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_account_bank_statement_line__bill_ai_convertible
+#: model:ir.model.fields,field_description:account_bill_capture.field_account_move__bill_ai_convertible
+msgid "Bill Ai Convertible"
+msgstr ""
+
+#. module: account_bill_capture
+#: model_terms:ir.ui.view,arch_db:account_bill_capture.view_move_form_bill_capture
+msgid "Enter as vendor bill"
+msgstr ""
+
+#. module: account_bill_capture
+#. odoo-python
+#: code:addons/account_bill_capture/models/account_move.py:0
+msgid ""
+"Only an empty draft entry of a cash, bank or credit card journal with a "
+"receipt can be turned into a vendor bill."
+msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_company__bill_capture_cash_upload
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_config_settings__bill_capture_cash_upload
+msgid "Receipts from cash, bank and credit card become vendor bills"
+msgstr ""
+
+#. module: account_bill_capture
+#. odoo-python
+#: code:addons/account_bill_capture/models/account_move.py:0
+msgid "There is no purchase journal."
+msgstr ""

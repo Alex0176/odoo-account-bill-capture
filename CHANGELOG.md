@@ -2,7 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
-## Unreleased
+## 19.0.1.1.0 - 2026-12-11
+
+### Added
+- A PDF or photo uploaded on the dashboard card of a cash, bank or credit card journal creates a draft vendor bill in the purchase journal, which can be read with AI. Before, Odoo created a journal entry without partner and lines. Setting *Receipts from cash, bank and credit card become vendor bills* (on by default, only when reading bills is switched on). Statement files are not affected. 
+- Button *Enter as vendor bill* on an empty draft entry of such a journal that has a receipt: creates the vendor bill with a copy of the receipt. The entry itself is not changed or deleted.
 
 ### Fixed
 - Supplier names with umlauts ("Österreichische ...") are found again: the candidate search uses the words as written, not the accent-folded tokens.

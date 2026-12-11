@@ -14,6 +14,11 @@ class ResCompany(models.Model):
         help="Off: no AI is used for vendor bills. Manual: the button 'Read with AI' on a draft bill. "
              "Automatic: new drafts with an attachment are read by a background job. Automatic only "
              "fills the draft; it never posts, pays or sends anything.")
+    bill_capture_cash_upload = fields.Boolean(
+        string="Receipts from cash, bank and credit card become vendor bills", default=True,
+        help="A PDF or photo uploaded on the dashboard card of a cash, bank or credit card journal creates a draft "
+             "vendor bill in the purchase journal (instead of an empty journal entry). Register the "
+             "payment from that journal after posting. Only when reading bills is switched on.")
     bill_unknown_product_mode = fields.Selection([
         ("suggest", "Only suggest"),
         ("create", "Create products automatically"),

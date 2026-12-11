@@ -9,6 +9,9 @@
                 <setting id="bill_capture_mode" string="Read bills with AI" company_dependent="1"
                          help="Off: no AI. Manual: button on the draft. Automatic: drafts with an attachment are read in the background. It never posts, pays or sends anything.">
                     <field name="bill_capture_mode"/>
+                    <div class="mt-2" invisible="bill_capture_mode == 'off'">
+                        <field name="bill_capture_cash_upload"/> <label for="bill_capture_cash_upload"/>
+                    </div>
                     <div class="text-muted">Providers and their purposes: Settings, AI Translation, Providers.</div>
                 </setting>
                 <setting id="bill_unknown_product_mode" string="Positions without a product" company_dependent="1"

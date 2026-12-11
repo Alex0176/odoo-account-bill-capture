@@ -1671,3 +1671,44 @@ msgid ""
 " number that exists already are accepted: the bill gets today's date and the "
 "number gets the month, e.g. 01/2023 (11/2026)."
 msgstr "Dieser Lieferant stellt eine Dauerrechnung (z. B. Miete), die jeden Monat gebucht wird. Wird ein solcher Beleg mit KI gelesen, gelten das alte Rechnungsdatum und die schon vorhandene Rechnungsnummer: Der Beleg bekommt das heutige Datum, die Nummer den Monat, z. B. 01/2023 (11/2026)."
+
+#. module: account_bill_capture
+#: model:ir.model.fields,help:account_bill_capture.field_res_company__bill_capture_cash_upload
+#: model:ir.model.fields,help:account_bill_capture.field_res_config_settings__bill_capture_cash_upload
+msgid ""
+"A PDF or photo uploaded on the dashboard card of a cash, bank or credit card"
+" journal creates a draft vendor bill in the purchase journal (instead of an "
+"empty journal entry). Register the payment from that journal after posting. "
+"Only when reading bills is switched on."
+msgstr "Ein PDF oder Foto, das auf der Dashboard-Karte eines Kassa-, Bank- oder Kreditkartenjournals hochgeladen wird, erzeugt einen Entwurf einer Lieferantenrechnung im Einkaufsjournal (statt einer leeren Journalbuchung). Nach dem Buchen die Zahlung aus diesem Journal erfassen. Nur wenn das Lesen von Rechnungen eingeschaltet ist."
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_account_bank_statement_line__bill_ai_convertible
+#: model:ir.model.fields,field_description:account_bill_capture.field_account_move__bill_ai_convertible
+msgid "Bill Ai Convertible"
+msgstr "Als Rechnung erfassbar"
+
+#. module: account_bill_capture
+#: model_terms:ir.ui.view,arch_db:account_bill_capture.view_move_form_bill_capture
+msgid "Enter as vendor bill"
+msgstr "Als Lieferantenrechnung erfassen"
+
+#. module: account_bill_capture
+#. odoo-python
+#: code:addons/account_bill_capture/models/account_move.py:0
+msgid ""
+"Only an empty draft entry of a cash, bank or credit card journal with a "
+"receipt can be turned into a vendor bill."
+msgstr "Nur ein leerer Buchungsentwurf eines Kassa-, Bank- oder Kreditkartenjournals mit Beleg kann zur Lieferantenrechnung werden."
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_company__bill_capture_cash_upload
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_config_settings__bill_capture_cash_upload
+msgid "Receipts from cash, bank and credit card become vendor bills"
+msgstr "Belege aus Kassa, Bank und Kreditkarte werden Lieferantenrechnungen"
+
+#. module: account_bill_capture
+#. odoo-python
+#: code:addons/account_bill_capture/models/account_move.py:0
+msgid "There is no purchase journal."
+msgstr "Es gibt kein Einkaufsjournal."
