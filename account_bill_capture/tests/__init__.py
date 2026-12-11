@@ -3,6 +3,7 @@
 from . import test_engine
 from . import test_capture
 from . import test_cash_upload
+from . import test_pdf_password
 from . import test_products
 from . import test_prices
 from . import test_controller

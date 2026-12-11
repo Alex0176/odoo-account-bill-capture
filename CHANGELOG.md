@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.2.0 - 2026-12-11
+
+### Added
+- Password protected PDF bills: passwords and sender domains on the supplier contact (tab *Accounting*, visible to the accounting group only; stored as entered). A protected PDF that arrives through a mail alias from such a domain is stored without password; a draft with a known supplier is opened before it is read. Install `pycryptodome` for AES protected files: without it they are rewritten with poppler (`pdftocairo`), which drops files embedded in the PDF such as e-invoice XML.
+
 ## 19.0.1.1.0 - 2026-12-11
 
 ### Added

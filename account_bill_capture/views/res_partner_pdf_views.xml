@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_bill_pdf" model="ir.ui.view">
+        <field name="name">res.partner.form.bill.pdf</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']" position="inside">
+                <group name="bill_pdf" string="Password protected bills" groups="account.group_account_invoice">
+                    <field name="bill_pdf_passwords" placeholder="One password per line"/>
+                    <field name="bill_pdf_domains" placeholder="example.com, example.at"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

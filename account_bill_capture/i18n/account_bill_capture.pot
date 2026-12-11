@@ -1625,3 +1625,47 @@ msgstr ""
 #: code:addons/account_bill_capture/models/account_move.py:0
 msgid "There is no purchase journal."
 msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,help:account_bill_capture.field_res_partner__bill_pdf_domains
+#: model:ir.model.fields,help:account_bill_capture.field_res_users__bill_pdf_domains
+msgid ""
+"Domains the protected bills come from, separated by commas. Empty: the "
+"domain of the e-mail address of this contact."
+msgstr ""
+
+#. module: account_bill_capture
+#: model_terms:ir.ui.view,arch_db:account_bill_capture.view_partner_form_bill_pdf
+msgid "One password per line"
+msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_partner__bill_pdf_passwords
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_users__bill_pdf_passwords
+msgid "PDF passwords"
+msgstr ""
+
+#. module: account_bill_capture
+#: model_terms:ir.ui.view,arch_db:account_bill_capture.view_partner_form_bill_pdf
+msgid "Password protected bills"
+msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,help:account_bill_capture.field_res_partner__bill_pdf_passwords
+#: model:ir.model.fields,help:account_bill_capture.field_res_users__bill_pdf_passwords
+msgid ""
+"Passwords of the protected PDF bills of this supplier, one per line. A bill "
+"that arrives by e-mail from the supplier is stored without password, so that"
+" it can be opened and read."
+msgstr ""
+
+#. module: account_bill_capture
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_partner__bill_pdf_domains
+#: model:ir.model.fields,field_description:account_bill_capture.field_res_users__bill_pdf_domains
+msgid "Sender domains"
+msgstr ""
+
+#. module: account_bill_capture
+#: model_terms:ir.ui.view,arch_db:account_bill_capture.view_partner_form_bill_pdf
+msgid "example.com, example.at"
+msgstr ""

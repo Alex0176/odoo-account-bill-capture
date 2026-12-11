@@ -12,7 +12,7 @@ low selling prices are reported. Every reading is logged.
 Requires ai_translation_consensus 19.0.1.3.0 or newer (provider purposes and the ability to read
 documents); the module checks this at run time.
 """,
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Accounting/Accounting",
     "author": "Biricon IT Services GmbH",
     "website": "https://github.com/Alex0176/odoo-account-bill-capture",
@@ -23,6 +23,7 @@ documents); the module checks this at run time.
         "security/security.xml",
         "views/account_bill_capture_log_views.xml",
         "views/account_move_views.xml",
+        "views/res_partner_pdf_views.xml",
         "views/product_views.xml",
         "views/res_partner_views.xml",
         "views/res_config_settings_views.xml",

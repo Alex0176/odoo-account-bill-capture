@@ -215,6 +215,7 @@ class AccountMove(models.Model):
         """Button 'Read with AI' (draft vendor bill, accounting group)."""
         self.ensure_one()
         self._bill_ai_check_rights()
+        self._bill_unlock_attachments()
         result = self._bill_ai_run(PURPOSE_MANUAL, "manual")
         ok = result["state"] == "done"
         return {"type": "ir.actions.client", "tag": "display_notification", "params": {
@@ -253,6 +254,7 @@ class AccountMove(models.Model):
 
     def _bill_ai_cron_one(self):
         self.ensure_one()
+        self._bill_unlock_attachments()
         attachment, problem = self._bill_ai_pick_attachment()
         if not attachment:
             waited = fields.Datetime.now() - self.create_date
