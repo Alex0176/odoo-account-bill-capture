@@ -2,6 +2,10 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.2.1
+
+- Fix: a reading no longer fails with "could not serialize access due to concurrent update" when the draft is changed while the AI is reading. The draft is locked for the reading; remaining conflicts are repeated by Odoo instead of being stored as an error.
+
 ## 19.0.1.2.0 - 2026-12-11
 
 ### Added

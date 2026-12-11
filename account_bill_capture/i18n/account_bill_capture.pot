@@ -1669,3 +1669,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account_bill_capture.view_partner_form_bill_pdf
 msgid "example.com, example.at"
 msgstr ""
+
+#. module: account_bill_capture
+#. odoo-python
+#: code:addons/account_bill_capture/models/account_move.py:0
+msgid "This bill is being changed right now. Please try again in a moment."
+msgstr ""

@@ -8,6 +8,8 @@ import time
 from datetime import timedelta
 
 from markupsafe import Markup, escape
+from psycopg2 import errors as pg_errors
+from psycopg2.extensions import TransactionRollbackError
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -314,6 +316,11 @@ class AccountMove(models.Model):
         files = [{"mimetype": attachment.mimetype if attachment.mimetype in ("application/pdf", "image/jpeg", "image/png")
                   else file_engine.ALLOWED[file_engine.detect(attachment.raw)],
                   "data_b64": base64.b64encode(attachment.raw).decode(), "name": attachment.name or "bill"}]
+        # The call below takes long. Hold the row until the proposal is written, so a second
+        # reading or the scheduled job cannot change the draft in between (REPEATABLE READ:
+        # the later write would fail with a serialization error and the reading would be lost).
+        if not self.try_lock_for_update(allow_referencing=True):
+            return {"state": "wait", "message": _("This bill is being changed right now. Please try again in a moment.")}
         self.sudo().write({"bill_ai_provider_id": provider.id, "bill_ai_provider_name": provider.name})
         today = fields.Date.context_today(self).isoformat()
         log_vals = {"kind": "read", "move_id": self.id, "company_id": company.id, "origin": origin,
@@ -371,6 +378,8 @@ class AccountMove(models.Model):
         try:
             with self.env.cr.savepoint():
                 summary = self._bill_ai_apply(data, provider.name, problems, origin)
+        except (TransactionRollbackError, pg_errors.LockNotAvailable):
+            raise       # a conflict between two transactions: Odoo repeats the request
         except Exception as exc:  # noqa: BLE001
             _logger.exception("Bill capture: the proposal for move %s could not be applied", self.id)
             log.state = "error"
