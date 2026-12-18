@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.3.0
+
+### Added
+- Recurring invoices (`auto_post` monthly, quarterly, yearly): the next draft now keeps the documents and the references of the posted one. The attachments of the predecessor (plain files; not mail attachments and not the generated invoice PDF) become own attachment rows of the new draft that point to the same stored file, so the file is not duplicated. A repeated run adds nothing (checked by checksum). The reference and a manually entered payment reference are copied too (Odoo leaves both empty); an automatic payment reference (the old invoice number) is not copied.
+
 ## 19.0.1.2.1
 
 - Fix: a reading no longer fails with "could not serialize access due to concurrent update" when the draft is changed while the AI is reading. The draft is locked for the reading; remaining conflicts are repeated by Odoo instead of being stored as an error.
