@@ -85,6 +85,9 @@ class TestAccommodation(BillCase):
             self.assertTrue(hospitality.is_accommodation(text), text)
         for text in ("Ortstaxe", "Nächtigungsabgabe", "Tourismusabgabe", "Abendessen", "Zimmerservice Taxe"):
             self.assertFalse(hospitality.is_accommodation(text), text)
+        for text in ("Ortstaxe", "Nächtigungsabgabe 2 Nächte", "Tourismusabgabe", "Kurtaxe"):
+            self.assertTrue(hospitality.is_local_tax(text), text)
+        self.assertFalse(hospitality.is_local_tax("Übernachtung"))
 
     def test_off_by_default_and_rate_ten_only(self):
         self.assertFalse(self.company.bill_accommodation)
@@ -94,7 +97,7 @@ class TestAccommodation(BillCase):
         codes = self.read(line("Übernachtung", 10), line("Zimmer extra", 20), line("Ortstaxe", 0, 5.0))
         self.assertEqual(codes["Übernachtung"], "7360")
         self.assertNotEqual(codes["Zimmer extra"], "7360")      # only 10 %
-        self.assertNotEqual(codes["Ortstaxe"], "7360")          # local tax is not accommodation
+        self.assertEqual(codes["Ortstaxe"], "7360")             # the local tax goes there too, without tax
 
     def test_created_once_and_beats_history(self):
         self.company.bill_accommodation = True
@@ -113,3 +116,23 @@ class TestAccommodation(BillCase):
         self.tax(10)
         codes = self.read(line("Übernachtung mit Frühstück", 10))
         self.assertEqual(codes["Übernachtung mit Frühstück"], "7360")
+
+    def test_local_tax_stays_without_tax_and_total_unchanged(self):
+        self.company.bill_accommodation = True
+        tax10 = self.tax(10)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 10),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax10.id)]).active = False
+        account = self.expense_account("7360")
+        account.tax_ids = tax10                      # the account proposes 10 % by default
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(
+            lines=[line("Übernachtung", 10, 100.0), line("Ortstaxe", 0, 5.0)],
+            total_net=105.0, total_tax=10.0, total_gross=115.0))
+        stay = move.invoice_line_ids.filtered(lambda l: l.name == "Übernachtung")
+        local = move.invoice_line_ids.filtered(lambda l: l.name == "Ortstaxe")
+        self.assertEqual(local.account_id, account)
+        self.assertFalse(local.tax_ids)              # no tax came back with the account
+        self.assertEqual(stay.tax_ids, tax10)
+        self.assertEqual(move.amount_total, 115.0)
+        self.assertEqual(move.amount_tax, 10.0)
+        self.assertFalse(move.bill_ai_tax_unclear)

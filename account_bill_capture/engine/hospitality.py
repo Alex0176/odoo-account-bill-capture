@@ -39,3 +39,13 @@ def is_accommodation(line_text):
     """True for an overnight stay line; the local tax (Ortstaxe, Tourismusabgabe) never counts."""
     text = line_text or ""
     return bool(_ACC.search(text)) and not _NOT_ACC.search(text)
+
+
+LOCAL_TAX = (r"ortstaxe", r"tourismusabgabe", r"n[aä]chtigungsabgabe", r"kurtaxe", r"kurabgabe", r"nächtigungstaxe",
+             r"n[aä]chtigungstaxe")
+_LOCAL = re.compile("|".join(LOCAL_TAX), re.I)
+
+
+def is_local_tax(line_text):
+    """True for the local accommodation tax (Ortstaxe, Tourismusabgabe, Nächtigungsabgabe ...)."""
+    return bool(_LOCAL.search(line_text or ""))

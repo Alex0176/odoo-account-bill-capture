@@ -882,6 +882,8 @@ class AccountMove(models.Model):
                     missing = True
                     hints.append(_("Product missing"))
                     account = account or usual_account
+            if self._bill_ai_local_tax_line(ld):  # the local tax has no purchase tax, whatever the account proposes
+                taxes, tax_problem = self.env["account.tax"], ""
             if tax_problem:
                 flags["bill_ai_tax_unclear"] = True
                 hints.append(_("Tax unclear: %s", tax_problem))

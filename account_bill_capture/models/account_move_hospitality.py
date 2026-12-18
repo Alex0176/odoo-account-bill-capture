@@ -33,14 +33,27 @@ class AccountMoveHospitality(models.Model):
             return Account
         return self._bill_ai_account_by_code(code, NAMES[rate], rate)
 
-    def _bill_ai_accommodation_account(self, line_data):
-        """The accommodation account for an overnight stay line with 10 % tax, else empty."""
-        Account = self.env["account.account"]
+    def _bill_ai_local_tax_line(self, line_data):
+        """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account
+        and the line stays without tax."""
         company = self.company_id
         rate = line_data.get("tax_rate")
+        return bool(company.bill_accommodation and (company.bill_accommodation_code or "").strip()
+                    and (rate is None or abs(rate) < 0.001)
+                    and hospitality.is_local_tax(line_data.get("description")))
+
+    def _bill_ai_accommodation_account(self, line_data):
+        """The accommodation account for an overnight stay line with 10 % tax and for the local tax
+        without tax, else empty."""
+        Account = self.env["account.account"]
+        company = self.company_id
         code = (company.bill_accommodation_code or "").strip()
-        if (not company.bill_accommodation or not code or rate is None or abs(rate - 10) > 0.001
-                or not hospitality.is_accommodation(line_data.get("description"))):
+        if not company.bill_accommodation or not code:
+            return Account
+        if self._bill_ai_local_tax_line(line_data):
+            return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
+        rate = line_data.get("tax_rate")
+        if rate is None or abs(rate - 10) > 0.001 or not hospitality.is_accommodation(line_data.get("description")):
             return Account
         return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
 
