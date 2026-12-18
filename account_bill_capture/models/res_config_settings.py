@@ -26,6 +26,8 @@ class ResConfigSettings(models.TransientModel):
     bill_advertising_code_foreign = fields.Char(related="company_id.bill_advertising_code_foreign", readonly=False)
     bill_services = fields.Boolean(related="company_id.bill_services", readonly=False)
     bill_services_code = fields.Char(related="company_id.bill_services_code", readonly=False)
+    bill_telecom = fields.Boolean(related="company_id.bill_telecom", readonly=False)
+    bill_telecom_code = fields.Char(related="company_id.bill_telecom_code", readonly=False)
     bill_supplier_price_update = fields.Selection(related="company_id.bill_supplier_price_update", readonly=False)
     bill_price_change_limit = fields.Float(related="company_id.bill_price_change_limit", readonly=False)
     bill_update_standard_price = fields.Boolean(related="company_id.bill_update_standard_price", readonly=False)

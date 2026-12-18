@@ -76,6 +76,12 @@ class ResCompany(models.Model):
              "no product, not freight) are proposed on the services account instead of the purchase of goods. The "
              "other account rules go first. The tax stays as read. A missing account is created once.")
     bill_services_code = fields.Char(string="Services account code", default="5910")
+    bill_telecom = fields.Boolean(
+        string="Telephone and internet to their own account",
+        help="Bills of mobile and internet providers (A1, Drei, Magenta, T-Mobile ...) and lines about tariffs "
+             "(basic fee, mobile, roaming, SMS, internet, extensions ...) are proposed on the telephone account. "
+             "Devices stay as they are. The tax stays as read. A missing account is created once.")
+    bill_telecom_code = fields.Char(string="Telephone account code", default="7380")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

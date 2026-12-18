@@ -11,6 +11,7 @@ _logger = logging.getLogger(__name__)
 
 # the name of an existing account must fit the purpose, else the rule does not book on it
 FITS = {
+    "telecom": r"telefon|internet|nachricht|kommunikation|telecom",
     "services": r"fremdleist|dienstleist|bezogene leist|services",
     "advertising": r"werb|advertis|marketing",
     "hospitality": r"bewirt|hospitality|entertain",
@@ -25,6 +26,7 @@ MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
 SHIPPING_NAME = "Postgebühren, Versandkosten"
 ADVERTISING_NAMES = {"domestic": "Werbeaufwand", "foreign": "Werbeaufwand Ausland (ohne Vst)"}
 SERVICES_NAME = "Fremdleistungen"
+TELECOM_NAME = "Telefon- und Internetgebühren"
 TRAINING_NAME = "Aus- und Fortbildung"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
@@ -128,6 +130,25 @@ class AccountMoveHospitality(models.Model):
                 or hospitality.is_vehicle_supplier(supplier_name)):
             return self.env["account.account"]
         return self._bill_ai_account_by_code(code, MOTOR_CLUB_NAME, 0, "motor_club")
+
+    def _bill_ai_telecom_account(self, line_data, supplier_name, partner, product):
+        """Telephone account for tariff lines or lines of a mobile/internet provider; a device (smartphone, router,
+        accessories) stays as it is. Only lines without a product, the tax stays as read."""
+        company = self.company_id
+        code = (company.bill_telecom_code or "").strip()
+        if not (company.bill_telecom and code) or product:
+            return self.env["account.account"]
+        text = line_data.get("description")
+        if hospitality.is_telecom_device(text) and not hospitality.is_telecom_text(text):
+            return self.env["account.account"]
+        flagged = bool(partner and partner.commercial_partner_id.bill_telecom_supplier)
+        kind = hospitality.telecom_supplier(supplier_name)
+        if kind == "doubt" and not flagged and not hospitality.is_telecom_text(text):
+            self._bill_ai_note_rule(_("Supplier name looks like a telephone provider but is ambiguous: not booked on telephone"))
+            return self.env["account.account"]
+        if not (flagged or kind == "yes" or hospitality.is_telecom_text(text)):
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(code, TELECOM_NAME, 0, "telecom")
 
     def _bill_ai_supplier_origin(self, partner):
         """``"domestic"`` for a supplier from Austria (country or ATU number), ``"foreign"`` for another country,

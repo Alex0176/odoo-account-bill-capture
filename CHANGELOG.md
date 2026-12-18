@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.13.0
+
+### Added
+- Telephone and internet: with the setting *Telephone and internet* (off by default, per company) bills of mobile and internet providers (A1, Hutchison Drei, Magenta, T-Mobile, Telekom Austria, Yesss, Spusu, Tele2, UPC, kabelplus, LIWEST; whole names only, an energy or transport company with "Telekommunikation" in its name is not one) and tariff lines (Grundentgelt, Grundgebühr, Mobilfunk, Handy-/Mobiltarif, Roaming, SMS, Gesprächsentgelt, Internet, Festnetz, Nebenstelle, Rufnummer, Fax Online, Datenvolumen, SIM, Telefonie) go to the telephone account (code 7380 "Telefon- und Internetgebühren", changeable). Devices (smartphone, router, hardware, accessories) stay as they are. Only lines without a product, the tax stays as read; it comes after the vehicle rule and before the services rule. Supplier flag *Bills are telephone and internet*.
+
 ## 19.0.1.12.0
 
 ### Added

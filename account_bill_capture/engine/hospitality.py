@@ -179,3 +179,33 @@ def is_vehicle_text(line_text):
 
 def is_vehicle_supplier(supplier_name):
     return bool(_VEH_SUPP.search(supplier_name or ""))
+
+
+# telephone and internet: operators by name (whole words; "Salzburg AG" and the like are not operators) ...
+TELECOM_SUPPLIER = (r"\ba1\b", r"hutchison", r"^drei\s*(austria|mobil\w*|gmbh|ag)?\s*$", r"\bdrei\s+(austria|mobil)", r"\bmagenta\b", r"t-mobile", r"telekom austria",
+                    r"\byesss", r"\bspusu", r"\btele2\b", r"\bupc\b", r"kabelplus", r"liwest", r"\bmobilkom")
+TELECOM_DOUBT = (r"energie", r"verkehr", r"\bbank\b", r"versicherung", r"stadtwerke")
+# ... or by the words of the line (a device is not a tariff)
+TELECOM_LINES = (r"grundentgelt", r"grundgeb[uü]hr", r"mobilfunk", r"handy-?\s*tarif", r"mobil-?\s*tarif", r"\broaming", r"\bsms\b",
+                 r"gespr[aä]chsentgelt", r"\binternet", r"festnetz", r"nebenstelle", r"rufnummer", r"fax\s+online", r"datenvolumen",
+                 r"\bsim\b", r"telefonie", r"telefongeb[uü]hr")
+TELECOM_DEVICE = (r"smartphone", r"iphone", r"\brouter\b", r"hardware", r"zubeh[oö]r", r"ger[aä]t", r"\bkauf\b", r"\bhandy\b(?!-?\s*tarif)")
+_TEL_SUPP = re.compile("|".join(TELECOM_SUPPLIER), re.I)
+_TEL_DOUBT = re.compile("|".join(TELECOM_DOUBT), re.I)
+_TEL_LINE = re.compile("|".join(TELECOM_LINES), re.I)
+_TEL_DEVICE = re.compile("|".join(TELECOM_DEVICE), re.I)
+
+
+def telecom_supplier(supplier_name):
+    name = supplier_name or ""
+    if not _TEL_SUPP.search(name):
+        return ""
+    return "doubt" if _TEL_DOUBT.search(name) else "yes"
+
+
+def is_telecom_text(line_text):
+    return bool(_TEL_LINE.search(line_text or ""))
+
+
+def is_telecom_device(line_text):
+    return bool(_TEL_DEVICE.search(line_text or ""))

@@ -2006,3 +2006,39 @@ msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt wird auf das F
 #. module: account_bill_capture
 msgid "Vehicle account"
 msgstr "Fahrzeugkonto"
+
+#. module: account_bill_capture
+msgid "Telephone and internet to their own account"
+msgstr "Telefon und Internet auf eigenes Konto"
+
+#. module: account_bill_capture
+msgid "Bills of mobile and internet providers (A1, Drei, Magenta, T-Mobile ...) and lines about tariffs (basic fee, mobile, roaming, SMS, internet, extensions ...) are proposed on the telephone account. Devices stay as they are. The tax stays as read. A missing account is created once."
+msgstr "Rechnungen von Mobilfunk- und Internetanbietern (A1, Drei, Magenta, T-Mobile ...) und Tarifzeilen (Grundentgelt, Mobilfunk, Roaming, SMS, Internet, Nebenstellen ...) werden auf das Telefonkonto vorbelegt. Geräte bleiben, wie sie sind. Die Steuer bleibt wie gelesen. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Telephone account code"
+msgstr "Kontocode Telefon"
+
+#. module: account_bill_capture
+msgid "Telephone account"
+msgstr "Telefonkonto"
+
+#. module: account_bill_capture
+msgid "Telephone and internet"
+msgstr "Telefon und Internet"
+
+#. module: account_bill_capture
+msgid "Mobile and internet providers and tariff lines go to the telephone account. Devices stay as they are."
+msgstr "Mobilfunk- und Internetanbieter und Tarifzeilen kommen auf das Telefonkonto. Geräte bleiben, wie sie sind."
+
+#. module: account_bill_capture
+msgid "Bills are telephone and internet"
+msgstr "Rechnungen sind Telefon und Internet"
+
+#. module: account_bill_capture
+msgid "Every line of this supplier's bills without a product and without a device is proposed on the telephone account (setting *Telephone and internet*)."
+msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt und ohne Gerät wird auf das Telefonkonto vorbelegt (Einstellung „Telefon und Internet“)."
+
+#. module: account_bill_capture
+msgid "Supplier name looks like a telephone provider but is ambiguous: not booked on telephone"
+msgstr "Lieferantenname sieht nach Telefonanbieter aus, ist aber mehrdeutig: nicht auf Telefon gebucht"

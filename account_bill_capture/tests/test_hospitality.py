@@ -720,3 +720,72 @@ class TestVehicle(BillCase):
         other = self.new_bill(partner=flagged)
         self.read_bill(other, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
         self.assertEqual(other.invoice_line_ids.account_id.code, "7320")
+
+
+@tagged("post_install", "-at_install")
+class TestTelecom(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_telecom = True
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+
+    def partner(self, name):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def test_names_and_texts(self):
+        for name in ("A1 Telekom Austria AG", "Hutchison Drei Austria GmbH", "Drei", "Magenta Telekom", "T-Mobile Austria",
+                     "Telekom Austria", "Yesss! Telekommunikation", "Spusu", "Tele2", "kabelplus GmbH", "LIWEST"):
+            self.assertEqual(hospitality.telecom_supplier(name), "yes", name)
+        for name in ("Salzburg AG für Energie, Verkehr und Telekommunikation", "Drei Brüder Gasthof", "Muster-Strom GmbH",
+                     "A1 Energie GmbH"):
+            self.assertNotEqual(hospitality.telecom_supplier(name), "yes", name)
+        for text in ("Grundentgelt Drei MobilesFestnetz", "Fax Online Gratis (0228720029)", "Entgelt 3 zusätzliche Nebenstellen",
+                     "Roaming EU", "SMS Paket", "Internet 100 MBit", "Datenvolumen", "SIM Karte", "Handy-Tarif Business"):
+            self.assertTrue(hospitality.is_telecom_text(text), text)
+        for text in ("Smartphone Galaxy", "Router Hardware", "Schraube M6"):
+            self.assertFalse(hospitality.is_telecom_text(text), text)
+
+    def test_drei_bill_goes_to_telephone_with_total_unchanged_devices_stay(self):
+        account = self.named_account("7380", "Telefon- und Internetgebühren")
+        partner = self.partner("Hutchison Drei Austria GmbH")
+        self.post_history(partner, "alt", account=self.expense_account("5010"))
+        lines = [line("Grundentgelt Drei MobilesFestnetz", 20, 30.0), line("Fax Online Gratis (0228720029)", 20, 0.0),
+                 line("Entgelt 3 zusätzliche Nebenstellen", 20, 9.0), line("Smartphone Galaxy", 20, 400.0, art="ware")]
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=lines, total_net=439.0, total_tax=87.8, total_gross=526.8))
+        codes = {l.name: l.account_id.code for l in move.invoice_line_ids}
+        for text in ("Grundentgelt Drei MobilesFestnetz", "Entgelt 3 zusätzliche Nebenstellen"):
+            self.assertEqual(codes[text], "7380", text)
+        self.assertNotEqual(codes["Smartphone Galaxy"], "7380")
+        self.assertEqual(move.amount_total, 526.8)
+        self.assertEqual(move.amount_tax, 87.8)
+
+    def test_salzburg_ag_not_automatic_flag_text_alone_and_off(self):
+        self.named_account("7380", "Telefon- und Internetgebühren")
+        sbg = self.partner("Salzburg AG für Energie, Verkehr und Telekommunikation")
+        move = self.new_bill(partner=sbg)
+        self.read_bill(move, answer(lines=[line("Strom Oktober", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "7380")
+        text = self.new_bill(partner=sbg)
+        self.read_bill(text, answer(lines=[line("Internet Business 100", 20, 50.0)], total_net=50.0, total_tax=10.0, total_gross=60.0))
+        self.assertEqual(text.invoice_line_ids.account_id.code, "7380")           # the tariff line decides
+        flagged = self.partner("Anbieter X")
+        flagged.bill_telecom_supplier = True
+        other = self.new_bill(partner=flagged)
+        self.read_bill(other, answer(lines=[line("Leistung", 20, 10.0)], total_net=10.0, total_tax=2.0, total_gross=12.0))
+        self.assertEqual(other.invoice_line_ids.account_id.code, "7380")
+        self.company.bill_telecom = False
+        off = self.new_bill(partner=self.partner("A1 Telekom Austria AG"))
+        self.read_bill(off, answer(lines=[line("Grundentgelt", 20, 10.0)], total_net=10.0, total_tax=2.0, total_gross=12.0))
+        self.assertNotEqual(off.invoice_line_ids.account_id.code, "7380")
+
+    def test_created_once(self):
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "7380"), ("company_ids", "in", self.company.id)]).unlink()
+        for name in ("A1 Telekom Austria AG", "Magenta Telekom"):
+            move = self.new_bill(partner=self.partner(name))
+            self.read_bill(move, answer(lines=[line("Grundentgelt", 20, 10.0)], total_net=10.0, total_tax=2.0, total_gross=12.0))
+        self.assertEqual(Account.search_count([("code", "=", "7380"), ("company_ids", "in", self.company.id)]), 1)
