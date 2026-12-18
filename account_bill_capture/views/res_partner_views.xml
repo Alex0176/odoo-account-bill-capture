@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <xpath expr="//group[@name='purchase']" position="inside">
                 <field name="bill_recurring" groups="account.group_account_invoice"/>
+                <field name="bill_training_supplier" groups="account.group_account_invoice"/>
             </xpath>
         </field>
     </record>

@@ -6,6 +6,10 @@ from odoo import fields, models
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
+    bill_training_supplier = fields.Boolean(
+        string="Bills are training (education)", company_dependent=True,
+        help="Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), "
+             "for example a driving instructor without \"Fahrschule\" in the name.")
     bill_recurring = fields.Boolean(
         string="Standing invoice (every month)", company_dependent=True,
         help="This supplier sends one standing invoice (e.g. rent) that is booked every month. When such a bill "

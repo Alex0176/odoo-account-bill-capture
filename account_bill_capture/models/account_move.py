@@ -850,6 +850,7 @@ class AccountMove(models.Model):
             for h in history:
                 counts[h["account"].id] = counts.get(h["account"].id, 0) + 1
             usual_account = self.env["account.account"].browse(max(counts, key=counts.get))
+        training_bill = any(hospitality_engine.is_training_text(l.get("description")) for l in data["lines"])
         menu_lines = sum(1 for l in data["lines"] if hospitality_engine.is_menu_text(l.get("description")))
         for ld in data["lines"]:
             hist = None
@@ -867,7 +868,7 @@ class AccountMove(models.Model):
             supplier_name = partner.name if partner else (data.get("supplier") or {}).get("name") or ""
             motor_club_account = self._bill_ai_motor_club_account(ld, supplier_name)
             accommodation_account = self._bill_ai_accommodation_account(ld)
-            training_account = self._bill_ai_training_account(ld, supplier_name)
+            training_account = self._bill_ai_training_account(ld, supplier_name, partner, training_bill)
             shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
             hospitality_account = (motor_club_account or training_account or shipping_account or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner, menu_lines))

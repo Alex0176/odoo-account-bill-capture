@@ -261,7 +261,7 @@ class TestTraining(BillCase):
         self.company.bill_training = True
         self.tax(20)
         move = self.new_bill(partner=self.supplier)
-        self.read_bill(move, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
+        self.read_bill(move, answer(lines=[line("Strom Oktober", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
         self.assertNotEqual(move.invoice_line_ids.account_id.code, "7770")
 
 
@@ -487,3 +487,43 @@ class TestChartDigitsSafety(BillCase):
         self.assertEqual(move._bill_ai_account_by_code("7651", "x", 10, "hospitality"), exact)
         long_only = self.named_account("765200", "Bewirtungsaufwand ohne Steuer")
         self.assertEqual(move._bill_ai_account_by_code("7652", "x", 0, "hospitality"), long_only)   # long variant exists
+
+
+@tagged("post_install", "-at_install")
+class TestTrainingLines(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_training = True
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+        self.named_account("7770", "Aus- und Fortbildung")
+
+    def test_texts(self):
+        for text in ("CE-Fahrstunden à 50 min", "Fahrstunde", "Perfektionsfahrt", "Code 95 Schulung", "C95-Schulung", "Führerschein B",
+                     "Praxisstunde", "WH-Praxis", "Fahrprüfung"):
+            self.assertTrue(hospitality.is_training_text(text), text)
+        for text in ("Schraube M6", "Praxis", "Abendessen"):
+            self.assertFalse(hospitality.is_training_text(text), text)
+
+    def test_sole_trader_bill_with_a_driving_lesson_goes_completely_to_training(self):
+        partner = self.partner_ctx.create({"name": "Ing. Roland Zigala e.U.", "is_company": True, "supplier_rank": 1, "company_id": False})
+        self.post_history(partner, "alt", account=self.expense_account("5010"))
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=[line("CE-Fahrstunden à 50 min", 20, 600.0), line("WH-Praxis", 20, 136.67)],
+                                    total_net=736.67, total_tax=147.33, total_gross=884.0))
+        for row in move.invoice_line_ids:
+            self.assertEqual(row.account_id.code, "7770")
+        self.assertEqual(move.amount_total, 884.0)
+        self.assertEqual(move.amount_tax, 147.33)
+
+    def test_supplier_flag_and_no_false_hits(self):
+        partner = self.partner_ctx.create({"name": "Ing. Muster e.U.", "is_company": True, "supplier_rank": 1, "company_id": False})
+        plain = self.new_bill(partner=partner)
+        self.read_bill(plain, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertNotEqual(plain.invoice_line_ids.account_id.code, "7770")
+        partner.bill_training_supplier = True
+        flagged = self.new_bill(partner=partner)
+        self.read_bill(flagged, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertEqual(flagged.invoice_line_ids.account_id.code, "7770")

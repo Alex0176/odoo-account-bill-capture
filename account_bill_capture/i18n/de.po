@@ -1910,3 +1910,11 @@ msgstr "Lieferantenname sieht nach Paketdienst aus, ist aber mehrdeutig: nicht a
 #. module: account_bill_capture
 msgid "Position \"%(text)s\": %(note)s."
 msgstr "Position „%(text)s“: %(note)s."
+
+#. module: account_bill_capture
+msgid "Bills are training (education)"
+msgstr "Rechnungen sind Aus- und Fortbildung"
+
+#. module: account_bill_capture
+msgid "Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), for example a driving instructor without \"Fahrschule\" in the name."
+msgstr "Jede Zeile der Rechnungen dieses Lieferanten wird auf das Ausbildungskonto vorbelegt (Einstellung „Rechnungen von Fahrschulen“), zum Beispiel ein Fahrlehrer ohne „Fahrschule“ im Namen."

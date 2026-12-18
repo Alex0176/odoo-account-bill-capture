@@ -60,11 +60,16 @@ class AccountMoveHospitality(models.Model):
             return self.env["account.account"]
         return self._bill_ai_account_by_code(self.company_id.bill_motor_club_code.strip(), MOTOR_CLUB_NAME, 0, "motor_club")
 
-    def _bill_ai_training_account(self, line_data, supplier_name):
-        """Training account for a bill of a driving school; the tax of the line stays as read."""
+    def _bill_ai_training_account(self, line_data, supplier_name, partner=None, training_bill=False):
+        """Training account for a bill of a driving school: by the name of the supplier, by the supplier flag
+        (*Bills are training*) or because a line of the bill is a driving lesson ... (then every line). The tax of
+        the line stays as read."""
         company = self.company_id
         code = (company.bill_training_code or "").strip()
-        if not (company.bill_training and code and hospitality.is_training_supplier(supplier_name)):
+        if not (company.bill_training and code):
+            return self.env["account.account"]
+        if not (hospitality.is_training_supplier(supplier_name) or training_bill
+                or (partner and partner.commercial_partner_id.bill_training_supplier)):
             return self.env["account.account"]
         rate = line_data.get("tax_rate")
         return self._bill_ai_account_by_code(code, TRAINING_NAME, int(round(rate)) if rate else 0, "training")

@@ -119,3 +119,15 @@ def is_shipping_text(line_text):
     """A shipping cost line (freight is booked elsewhere and not taken)."""
     text = line_text or ""
     return bool(_SHIP_TEXT.search(text)) and "fracht" not in text.lower()
+
+
+# lines of a driving school bill (the supplier may be a sole trader without "Fahrschule" in the name):
+# one such line makes the whole bill a training bill
+TRAINING_LINES = (r"fahrstunde", r"fahrschul", r"fahrausbildung", r"fahrpr[uü]fung", r"f[uü]hrerschein", r"lenkberechtigung",
+                  r"perfektionsfahrt", r"perfektionsschulung", r"\bcode\s*95\b", r"\bc95\b", r"\b(c1?e?|d1?e?|be|b96)[-\s]+(fahr|schulung|praxis|theorie)",
+                  r"(praxis|theorie)stunde", r"\b(wh|wdh)[-\s]*(praxis|theorie|fahrstunde)")
+_TRAIN_LINES = re.compile("|".join(TRAINING_LINES), re.I)
+
+
+def is_training_text(line_text):
+    return bool(_TRAIN_LINES.search(line_text or ""))

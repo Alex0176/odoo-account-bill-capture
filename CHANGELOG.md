@@ -2,6 +2,12 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.9.2
+
+### Added
+- Driving schools without "Fahrschule" in the supplier name (a sole trader): when a line of the bill is a driving lesson or the like (Fahrstunde, Fahrausbildung, Fahrprüfung, Führerschein, Lenkberechtigung, Perfektionsfahrt, Code 95, C95, CE-Fahrstunden, Praxisstunde, WH-Praxis ...) EVERY line of the bill goes to the training account. The tax stays as read.
+- Supplier flag *Bills are training (education)* (contact, tab Accounting): all lines of that supplier go to the training account, whatever the wording.
+
 ## 19.0.1.9.1
 
 ### Fixed
