@@ -2,6 +2,12 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.7.1
+
+### Fixed
+- The training account code is 7770 ("Aus- und Fortbildung") by default; 6660 is a payroll tax account in the Austrian chart. An old default of 6660 is changed to 7770 on update.
+- Safety for all account rules (hospitality, accommodation, motor club, training): an existing account is used only when its name fits the purpose (Bewirtung, Nächtigung/Tagesgelder, PKW/Fahrzeug, Aus-/Fortbildung/Schulung). Under a code with a foreign name the rule books nothing and the line gets a hint and the bill a warning, so nobody is booked on a foreign account.
+
 ## 19.0.1.7.0
 
 ### Added

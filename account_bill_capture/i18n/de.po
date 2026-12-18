@@ -1870,3 +1870,11 @@ msgstr "Rechnungen von Fahrschulen"
 #. module: account_bill_capture
 msgid "Bills of a driving school go to the training account (training and education of employees)."
 msgstr "Rechnungen einer Fahrschule kommen auf das Ausbildungskonto (Aus- und Fortbildung von Mitarbeitern)."
+
+#. module: account_bill_capture
+msgid "Account %(code)s is \"%(name)s\": not used for this rule"
+msgstr "Konto %(code)s ist „%(name)s“: für diese Regel nicht verwendet"
+
+#. module: account_bill_capture
+msgid "Position \"%(text)s\": account %(code)s is \"%(name)s\" and does not fit the rule; set the account code in the settings."
+msgstr "Position „%(text)s“: Konto %(code)s ist „%(name)s“ und passt nicht zur Regel; bitte den Kontocode in den Einstellungen setzen."

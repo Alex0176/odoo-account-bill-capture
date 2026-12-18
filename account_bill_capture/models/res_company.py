@@ -56,7 +56,7 @@ class ResCompany(models.Model):
         help="Bills of a driving school (the supplier name contains Fahrschule) are proposed on the training "
              "account, whatever the history of the supplier says. The tax stays as read. A missing account is "
              "created once.")
-    bill_training_code = fields.Char(string="Training account code", default="6660")
+    bill_training_code = fields.Char(string="Training account code", default="7770")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

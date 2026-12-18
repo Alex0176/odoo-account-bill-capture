@@ -137,6 +137,11 @@ class BillCase(TransactionCase):
             or self.env["account.account"].create({"name": "Test expense %s" % code, "code": code,
                                                    "account_type": "expense", "company_ids": [(6, 0, self.company.ids)]})
 
+    def named_account(self, code, name):
+        return self.env["account.account"].search([("code", "=", code), ("company_ids", "in", self.company.id)], limit=1) \
+            or self.env["account.account"].create({"name": name, "code": code, "account_type": "expense",
+                                                   "company_ids": [(6, 0, self.company.ids)]})
+
     def post_history(self, partner, description, product=None, account=None, taxes=None, price=10.0, qty=1.0, ref="H-1"):
         """A posted vendor bill of the supplier: the history the proposal learns from."""
         account = account or self.expense_account()

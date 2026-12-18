@@ -61,7 +61,7 @@ class TestHospitality(BillCase):
     def test_existing_account_is_used_and_only_meals(self):
         self.company.bill_hospitality = True
         self.tax(20), self.tax(10)
-        existing = self.expense_account("7651")
+        existing = self.named_account("7651", "Bewirtungsaufwand 10%")
         move = self.read(line("Abendessen", 10), line("Übernachtung", 10), line("Ortstaxe", 0, 5.0))
         codes = self.accounts(move)
         self.assertEqual(codes["Abendessen"], "7651")
@@ -122,7 +122,7 @@ class TestAccommodation(BillCase):
         tax10 = self.tax(10)
         self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 10),
                                         ("company_id", "=", self.company.id), ("id", "!=", tax10.id)]).active = False
-        account = self.expense_account("7360")
+        account = self.named_account("7360", "Tages- und Nächtigungsgelder Inland")
         account.tax_ids = tax10                      # the account proposes 10 % by default
         move = self.new_bill(partner=self.supplier)
         self.read_bill(move, answer(
@@ -165,7 +165,7 @@ class TestMotorClub(BillCase):
     def test_account_without_tax_total_unchanged_and_beats_history(self):
         self.company.bill_motor_club = True
         tax20 = self.tax(20)
-        account = self.expense_account("7320")
+        account = self.named_account("7320", "PKW-Betriebsaufwand")
         account.tax_ids = tax20                      # the account proposes 20 % by default
         partner = self.club()
         self.post_history(partner, "Clubkarte alt", account=self.expense_account("5010"))
@@ -240,26 +240,60 @@ class TestTraining(BillCase):
         tax20 = self.tax(20)
         self.company.account_purchase_tax_id = tax20
         Account = self.env["account.account"]
-        Account.search([("code", "=", "6660"), ("company_ids", "in", self.company.id)]).unlink()
+        Account.search([("code", "=", "7770"), ("company_ids", "in", self.company.id)]).unlink()
         partner = self.school()
         self.post_history(partner, "Fahrstunde alt", account=self.expense_account("5010"))
         move = self.new_bill(partner=partner)
         self.read_bill(move, answer(lines=[line("Fahrstunden Praxis 10 x 50 min", 20, 600.0)],
                                     total_net=600.0, total_tax=120.0, total_gross=720.0))
         row = move.invoice_line_ids
-        self.assertEqual(row.account_id.code, "6660")
+        self.assertEqual(row.account_id.code, "7770")
         self.assertEqual(row.tax_ids, tax20)
         self.assertEqual(move.amount_total, 720.0)
-        self.assertIn("6660", row.bill_ai_hint)
-        made = Account.search([("code", "=", "6660"), ("company_ids", "in", self.company.id)])
+        self.assertIn("7770", row.bill_ai_hint)
+        made = Account.search([("code", "=", "7770"), ("company_ids", "in", self.company.id)])
         self.assertEqual((len(made), made.account_type), (1, "expense"))
         again = self.new_bill(partner=partner)
         self.read_bill(again, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
-        self.assertEqual(Account.search_count([("code", "=", "6660"), ("company_ids", "in", self.company.id)]), 1)
+        self.assertEqual(Account.search_count([("code", "=", "7770"), ("company_ids", "in", self.company.id)]), 1)
 
     def test_other_suppliers_untouched(self):
         self.company.bill_training = True
         self.tax(20)
         move = self.new_bill(partner=self.supplier)
         self.read_bill(move, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
-        self.assertNotEqual(move.invoice_line_ids.account_id.code, "6660")
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "7770")
+
+
+@tagged("post_install", "-at_install")
+class TestNameMustFit(BillCase):
+
+    def test_foreign_account_under_the_code_is_not_used(self):
+        self.company.write({"bill_hospitality": True, "bill_training": True, "bill_training_code": "6660"})
+        self.tax(10), self.tax(20)
+        foreign = self.env["account.account"].search([("code", "=", "6660"), ("company_ids", "in", self.company.id)], limit=1)
+        self.assertTrue(foreign)             # the Austrian chart has 6660 as a payroll tax account
+        foreign.name = "Kommunalsteuer Angestellte"
+        school = self.partner_ctx.create({"name": "Fahrschule Muster", "is_company": True, "supplier_rank": 1, "company_id": False})
+        move = self.new_bill(partner=school)
+        self.read_bill(move, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
+        row = move.invoice_line_ids
+        self.assertNotEqual(row.account_id, foreign)
+        self.assertIn("6660", row.bill_ai_hint)
+        self.assertIn("Kommunalsteuer", row.bill_ai_hint)
+        # the right code with a fitting name is used
+        self.company.bill_training_code = "7770"
+        self.named_account("7770", "Aus- und Fortbildung")
+        again = self.new_bill(partner=school)
+        self.read_bill(again, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
+        self.assertEqual(again.invoice_line_ids.account_id.code, "7770")
+
+    def test_hospitality_code_with_foreign_name(self):
+        self.company.bill_hospitality = True
+        self.tax(10)
+        self.env["account.account"].search([("code", "=", "7651"), ("company_ids", "in", self.company.id)]).unlink()
+        foreign = self.env["account.account"].create({"name": "Mieten", "code": "7651", "account_type": "expense",
+                                                      "company_ids": [(6, 0, self.company.ids)]})
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(lines=[line("Abendessen", 10)], total_net=50.0, total_tax=5.0, total_gross=55.0))
+        self.assertNotEqual(move.invoice_line_ids.account_id, foreign)

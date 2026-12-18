@@ -868,6 +868,10 @@ class AccountMove(models.Model):
             training_account = self._bill_ai_training_account(ld, supplier_name)
             hospitality_account = (motor_club_account or training_account or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner))
+            for code, found in self._bill_ai_take_wrong_accounts():
+                hints.append(_("Account %(code)s is \"%(name)s\": not used for this rule", code=code, name=found))
+                warn.append(_("Position \"%(text)s\": account %(code)s is \"%(name)s\" and does not fit the rule; "
+                              "set the account code in the settings.", text=ld["description"][:60], code=code, name=found))
             if hospitality_account:
                 account = hospitality_account
                 hints.append(_("Motor club account") if motor_club_account else

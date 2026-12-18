@@ -1,6 +1,7 @@
 # Copyright 2026 Biricon IT Services GmbH
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 import logging
+import re
 
 from odoo import Command, models
 
@@ -8,9 +9,18 @@ from ..engine import hospitality
 
 _logger = logging.getLogger(__name__)
 
+# the name of an existing account must fit the purpose, else the rule does not book on it
+FITS = {
+    "hospitality": r"bewirt|hospitality|entertain",
+    "accommodation": r"n[aä]chtig|[uü]bernacht|tagesgeld|tages-|accommodation|overnight|per diem|lodging",
+    "motor_club": r"pkw|kfz|fahrzeug|vehicle|\bcar\b|motor",
+    "training": r"ausbildung|fortbildung|schulung|weiterbildung|training|education|vocational",
+    "shipping": r"post|versand|porto|shipping|postage|courier",
+}
+
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
 MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
-TRAINING_NAME = "Aus- und Fortbildungsaufwand"
+TRAINING_NAME = "Aus- und Fortbildung"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
 
@@ -33,7 +43,7 @@ class AccountMoveHospitality(models.Model):
         code = ((company.bill_hospitality_code_20 if rate == 20 else company.bill_hospitality_code_10) or "").strip()
         if not code:
             return Account
-        return self._bill_ai_account_by_code(code, NAMES[rate], rate)
+        return self._bill_ai_account_by_code(code, NAMES[rate], rate, "hospitality")
 
     def _bill_ai_motor_club_line(self, line_data, supplier_name):
         """A line of a motor club bill without tax: vehicle account, the line stays without tax."""
@@ -45,7 +55,7 @@ class AccountMoveHospitality(models.Model):
     def _bill_ai_motor_club_account(self, line_data, supplier_name):
         if not self._bill_ai_motor_club_line(line_data, supplier_name):
             return self.env["account.account"]
-        return self._bill_ai_account_by_code(self.company_id.bill_motor_club_code.strip(), MOTOR_CLUB_NAME, 0)
+        return self._bill_ai_account_by_code(self.company_id.bill_motor_club_code.strip(), MOTOR_CLUB_NAME, 0, "motor_club")
 
     def _bill_ai_training_account(self, line_data, supplier_name):
         """Training account for a bill of a driving school; the tax of the line stays as read."""
@@ -54,7 +64,7 @@ class AccountMoveHospitality(models.Model):
         if not (company.bill_training and code and hospitality.is_training_supplier(supplier_name)):
             return self.env["account.account"]
         rate = line_data.get("tax_rate")
-        return self._bill_ai_account_by_code(code, TRAINING_NAME, int(round(rate)) if rate else 0)
+        return self._bill_ai_account_by_code(code, TRAINING_NAME, int(round(rate)) if rate else 0, "training")
 
     def _bill_ai_local_tax_line(self, line_data):
         """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account
@@ -74,19 +84,23 @@ class AccountMoveHospitality(models.Model):
         if not company.bill_accommodation or not code:
             return Account
         if self._bill_ai_local_tax_line(line_data):
-            return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
+            return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10, "accommodation")
         rate = line_data.get("tax_rate")
         if rate is None or abs(rate - 10) > 0.001 or not hospitality.is_accommodation(line_data.get("description")):
             return Account
-        return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
+        return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10, "accommodation")
 
-    def _bill_ai_account_by_code(self, code, name, rate):
+    def _bill_ai_account_by_code(self, code, name, rate, purpose):
         """The account of this code in the company: found (an archived one is taken back into use), else
         created once with the mandatory fields. The default tax only when it is clear."""
         company = self.company_id
         Account = self.env["account.account"].sudo().with_company(company).with_context(active_test=False)
         domain = [("code", "=", code), ("company_ids", "in", company.id)]
         account = Account.search(domain, limit=1)
+        if account and not self._bill_ai_name_fits(account, purpose):
+            # a foreign account under this code: never book on it, tell the user
+            self.env.cr.__dict__.setdefault("bill_ai_wrong_accounts", []).append((code, account.name or ""))
+            return Account.browse()
         if account:
             if not account.active:
                 account.active = True
@@ -110,6 +124,18 @@ class AccountMoveHospitality(models.Model):
             if not account:
                 _logger.exception("Account %s could not be created", code)
         return account
+
+    def _bill_ai_name_fits(self, account, purpose):
+        """The name of the account in ANY language fits the purpose (charts name accounts in English, the
+        company may have German names)."""
+        self.env.cr.execute("SELECT name FROM account_account WHERE id = %s", [account.id])
+        names = self.env.cr.fetchone()[0] or {}
+        names = list(names.values()) if isinstance(names, dict) else [names]
+        return any(re.search(FITS[purpose], n or "", re.I) for n in names)
+
+    def _bill_ai_take_wrong_accounts(self):
+        """The (code, name) of accounts a rule refused during this reading; the list is emptied."""
+        return self.env.cr.__dict__.pop("bill_ai_wrong_accounts", [])
 
     def _bill_ai_note_new_account(self, account):
         """Remember accounts created or reactivated during this reading (hint on the line)."""
