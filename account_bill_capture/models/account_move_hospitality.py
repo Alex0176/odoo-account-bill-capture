@@ -116,6 +116,19 @@ class AccountMoveHospitality(models.Model):
             return self.env["account.account"]
         return self._bill_ai_account_by_code(code, SERVICES_NAME, 0, "services", account_type="expense_direct_cost")
 
+    def _bill_ai_vehicle_account(self, line_data, supplier_name, partner, product):
+        """Vehicle account (the same as for the motor clubs) for lines about a car: PKW, tyres, wheel change,
+        inspection ... or a tyre dealer / garage as supplier. Only lines without a product, the tax stays as read."""
+        company = self.company_id
+        code = (company.bill_motor_club_code or "").strip()
+        if not (company.bill_motor_club and code) or product:
+            return self.env["account.account"]
+        flagged = bool(partner and partner.commercial_partner_id.bill_vehicle_supplier)
+        if not (flagged or hospitality.is_vehicle_text(line_data.get("description"))
+                or hospitality.is_vehicle_supplier(supplier_name)):
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(code, MOTOR_CLUB_NAME, 0, "motor_club")
+
     def _bill_ai_supplier_origin(self, partner):
         """``"domestic"`` for a supplier from Austria (country or ATU number), ``"foreign"`` for another country,
         ``""`` when nothing is known."""

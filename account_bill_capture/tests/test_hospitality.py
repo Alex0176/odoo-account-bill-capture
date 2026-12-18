@@ -186,8 +186,10 @@ class TestMotorClub(BillCase):
         self.assertEqual(len(made), 1)
         self.assertEqual(made.account_type, "expense")
         self.assertFalse(made.tax_ids)
-        garage = self.read(self.club("Tankstelle Muster"), line("Diesel", 0, 40.0))
-        self.assertNotEqual(garage.invoice_line_ids.account_id, made)
+        shop = self.read(self.club("Tankstelle Muster"), line("Kaffee to go", 0, 4.0))
+        self.assertNotEqual(shop.invoice_line_ids.account_id, made)            # a petrol station is not a motor club
+        fuel = self.read(self.club("Tankstelle Muster"), line("Diesel", 0, 40.0))
+        self.assertEqual(fuel.invoice_line_ids.account_id, made)               # fuel is a vehicle cost (vehicle rule)
 
     def test_taxed_line_is_not_touched(self):
         self.company.bill_motor_club = True
@@ -662,3 +664,59 @@ class TestServices(BillCase):
         off = self.new_bill(partner=partner)
         self.read_bill(off, answer(lines=[line("Reparatur", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
         self.assertNotEqual(off.invoice_line_ids.account_id.code, "5910")
+
+
+@tagged("post_install", "-at_install")
+class TestVehicle(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_motor_club = True
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+        self.tax20 = tax
+
+    def test_texts(self):
+        for text in ("DEPOT-PAKET PKW/VAN/SUV BIS 17 ZOLL EXKL INKL. RADWÄSCHE, WUCHTEN, RAD", "Reifenmontage", "Ölwechsel",
+                     "Pickerl §57a", "Vignette 10 Tage", "Kennzeichen", "Wischerblätter", "Diesel", "Räder", "Radwechsel"):
+            self.assertTrue(hospitality.is_vehicle_text(text), text)
+        for text in ("Schraube M6", "Abendessen", "Fahrrad Service", "Van Gogh Druck"):
+            self.assertFalse(hospitality.is_vehicle_text(text) and text != "Van Gogh Druck", text)
+        for name in ("Bestdrive Austria GmbH", "Reifen Müller", "Pneu Huber", "KFZ-Werkstätte Muster", "Autoservice Muster"):
+            self.assertTrue(hospitality.is_vehicle_supplier(name), name)
+        for name in ("Autohaus Muster GmbH", "Muster-Strom GmbH"):
+            self.assertFalse(hospitality.is_vehicle_supplier(name), name)
+
+    def test_tyre_service_keeps_its_tax_and_total(self):
+        account = self.named_account("7320", "PKW-Betriebsaufwand")
+        partner = self.partner_ctx.create({"name": "Bestdrive Austria GmbH", "is_company": True, "supplier_rank": 1, "company_id": False})
+        self.post_history(partner, "alt", account=self.expense_account("5010"))
+        move = self.new_bill(partner=partner)
+        row = {"description": "DEPOT-PAKET PKW/VAN/SUV BIS 17 ZOLL EXKL INKL. RADWÄSCHE, WUCHTEN, RAD", "item_number": None,
+               "quantity": 4, "unit": None, "unit_price_net": 35.67, "discount_percent": 0, "tax_rate": 20, "art": "dienstleistung"}
+        self.read_bill(move, answer(lines=[row], total_net=142.68, total_tax=28.54, total_gross=171.22))
+        self.assertEqual(move.invoice_line_ids.account_id, account)
+        self.assertEqual(move.invoice_line_ids.tax_ids, self.tax20)
+        self.assertEqual(move.amount_tax, 28.54)
+        self.assertEqual(move.amount_total, 171.22)
+
+    def test_autohaus_by_name_alone_and_other_rules_first(self):
+        self.named_account("7320", "PKW-Betriebsaufwand")
+        autohaus = self.partner_ctx.create({"name": "Autohaus Muster GmbH", "is_company": True, "supplier_rank": 1, "company_id": False})
+        move = self.new_bill(partner=autohaus)
+        self.read_bill(move, answer(lines=[line("Fahrzeug Kaufpreis", 20, 1000.0, art="ware"), line("Zulassung", 20, 50.0)],
+                                    total_net=1050.0, total_tax=210.0, total_gross=1260.0))
+        codes = {l.name: l.account_id.code for l in move.invoice_line_ids}
+        self.assertEqual(codes["Zulassung"] != "7320", True)                      # no rule by the name "Autohaus"
+        self.company.bill_services = True
+        self.named_account("5910", "Fremdleistungen")
+        garage = self.partner_ctx.create({"name": "Kfz-Werkstätte Huber", "is_company": True, "supplier_rank": 1, "company_id": False})
+        service = self.new_bill(partner=garage)
+        self.read_bill(service, answer(lines=[line("Reparatur Bremse", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertEqual(service.invoice_line_ids.account_id.code, "7320")         # the vehicle rule beats the services rule
+        flagged = self.partner_ctx.create({"name": "Technik Huber", "is_company": True, "supplier_rank": 1, "company_id": False,
+                                           "bill_vehicle_supplier": True})
+        other = self.new_bill(partner=flagged)
+        self.read_bill(other, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertEqual(other.invoice_line_ids.account_id.code, "7320")

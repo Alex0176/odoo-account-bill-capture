@@ -12,6 +12,10 @@ class ResPartner(models.Model):
     bill_services_supplier = fields.Boolean(
         string="Bills are services", company_dependent=True,
         help="Every line of this supplier's bills without a product is proposed on the services account (setting *Services*).")
+    bill_vehicle_supplier = fields.Boolean(
+        string="Bills are vehicle costs", company_dependent=True,
+        help="Every line of this supplier's bills without a product is proposed on the vehicle account (setting *Motor club bills*), "
+             "the tax stays as read.")
     bill_training_supplier = fields.Boolean(
         string="Bills are training (education)", company_dependent=True,
         help="Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), "

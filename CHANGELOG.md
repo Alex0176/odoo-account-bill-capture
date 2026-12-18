@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.12.0
+
+### Added
+- Vehicle costs of a company car: with the setting *Motor club bills* (code 7320, changeable) the lines without a product that are about a car go to the vehicle account with their tax as read: PKW, KFZ, SUV, Van, tyres, wheels, wheel change/wash, balancing, tyre deposit package, rims, Pickerl/§57a, oil change, inspection, brakes, car wash, vignette, toll, number plate, wipers, fuel; or because the supplier is a tyre dealer or garage (Bestdrive, Reifen, Pneu, Autoservice, Werkstatt). A "Autohaus" alone is not enough (it sells cars: fixed assets). The vehicle rule goes before the services rule. Supplier flag *Bills are vehicle costs*.
+
 ## 19.0.1.11.0
 
 ### Added

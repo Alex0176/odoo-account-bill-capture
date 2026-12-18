@@ -871,7 +871,11 @@ class AccountMove(models.Model):
             training_account = self._bill_ai_training_account(ld, supplier_name, partner, training_bill)
             shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
             advertising_account = self._bill_ai_advertising_account(ld, partner)
+            vehicle_account = False
+            if not (motor_club_account or training_account or shipping_account or advertising_account):
+                vehicle_account = self._bill_ai_vehicle_account(ld, supplier_name, partner, product)
             hospitality_account = (motor_club_account or training_account or shipping_account or advertising_account
+                                   or vehicle_account
                                    or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner, menu_lines))
             services_account = False
@@ -888,6 +892,7 @@ class AccountMove(models.Model):
             if hospitality_account:
                 account = hospitality_account
                 hints.append(_("Motor club account") if motor_club_account else
+                             _("Vehicle account") if vehicle_account else
                              _("Training account") if training_account else
                              _("Postage account") if shipping_account else
                              _("Advertising account") if advertising_account else

@@ -8,6 +8,7 @@
             <xpath expr="//group[@name='purchase']" position="inside">
                 <field name="bill_recurring" groups="account.group_account_invoice"/>
                 <field name="bill_training_supplier" groups="account.group_account_invoice"/>
+                <field name="bill_vehicle_supplier" groups="account.group_account_invoice"/>
                 <field name="bill_services_supplier" groups="account.group_account_invoice"/>
                 <field name="bill_advertising_supplier" groups="account.group_account_invoice"/>
             </xpath>

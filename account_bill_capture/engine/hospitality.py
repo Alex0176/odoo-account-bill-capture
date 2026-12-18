@@ -160,3 +160,22 @@ def is_service_text(line_text):
 
 def is_not_service_text(line_text):
     return bool(_NOT_SERVICE.search(line_text or ""))
+
+
+# vehicle costs of a company car (tax stays as read): words in the line ...
+VEHICLE_LINES = (r"\bpkw\b", r"\bkfz\b", r"\bsuv\b", r"\bvan\b", r"reifen", r"\br[aä]der\b", r"\brad(wechsel|w[aä]sche|montage)", r"\bwuchten",
+                 r"depot-?paket", r"felgen", r"pickerl", r"\u00a7\s*57a", r"57a-?begutachtung", r"[oö]lwechsel", r"\binspektion",
+                 r"bremse", r"autow[aä]sche", r"waschanlage", r"vignette", r"\bmaut\b", r"kennzeichen", r"wischer", r"\bdiesel\b",
+                 r"\bbenzin\b", r"treibstoff", r"\btanken\b", r"fahrzeug")
+# ... or in the name of the supplier (a "Autohaus" sells cars: fixed assets, never booked automatically by name)
+VEHICLE_SUPPLIER = (r"bestdrive", r"reifen", r"\bpneu", r"autoservice", r"kfz-?\s*werkst", r"\bwerkstatt", r"kfz-?service", r"autowerkstatt")
+_VEH_LINE = re.compile("|".join(VEHICLE_LINES), re.I)
+_VEH_SUPP = re.compile("|".join(VEHICLE_SUPPLIER), re.I)
+
+
+def is_vehicle_text(line_text):
+    return bool(_VEH_LINE.search(line_text or ""))
+
+
+def is_vehicle_supplier(supplier_name):
+    return bool(_VEH_SUPP.search(supplier_name or ""))
