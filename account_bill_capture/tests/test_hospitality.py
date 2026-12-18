@@ -320,7 +320,10 @@ class TestShipping(BillCase):
         for text in ("Versandkosten", "Versandpauschale DE", "Versand und Verpackung", "Porto", "Postgebühr", "Paketgebühr",
                      "Zustellgebühr", "Lieferpauschale", "Shipping"):
             self.assertTrue(hospitality.is_shipping_text(text), text)
-        for text in ("Frachtkosten", "Fracht und Versand", "Schraube M6", "Portokasse Auffüllung Fracht"):
+        for text in ("Fracht & Verpackungskosten anteilig", "Frachtkosten", "Fracht und Verpackung", "Verpackungspauschale", "Transportkosten",
+                     "Lieferkosten", "Speditionskosten", "Freight", "Packing"):
+            self.assertTrue(hospitality.is_shipping_text(text), text)
+        for text in ("Schraube M6", "Reparatur Messgerät", "Reinigung", "Material"):
             self.assertFalse(hospitality.is_shipping_text(text), text)
 
     def booked(self, partner, lines, net, tax):
@@ -906,3 +909,29 @@ class TestReadingMark(BillCase):
                             "VALUES (0, 0, now() at time zone 'utc' - interval '2 hours')")
         status = Reading.status()
         self.assertGreaterEqual(status["stale"], 1)
+
+
+@tagged("post_install", "-at_install")
+class TestFreightIsShipping(BillCase):
+
+    def test_freight_and_packing_line_goes_to_postage_rest_of_the_bill_stays(self):
+        self.company.write({"bill_shipping": True, "bill_services": True})
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+        postage = self.named_account("2755", "Postgebühren, Versandkosten")
+        postage.tax_ids = tax                          # must not be forced on a line that was read without a tax
+        self.named_account("5910", "Fremdleistungen")
+        partner = self.partner_ctx.create({"name": "WPD Wartungs- und Prüfungsdienst GmbH - Speyer", "is_company": True,
+                                           "supplier_rank": 1, "company_id": False})
+        lines = [line("Fracht & Verpackungskosten anteilig", None, 113.73), line("Reparatur Messgerät", None, 100.0),
+                 line("Material", None, 50.0, art="ware")]
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=lines, total_net=263.73, total_tax=0.0, total_gross=263.73))
+        codes = {l.name: l.account_id.code for l in move.invoice_line_ids}
+        self.assertEqual(codes["Fracht & Verpackungskosten anteilig"], "2755")
+        self.assertEqual(codes["Reparatur Messgerät"], "5910")
+        self.assertNotIn(codes["Material"], ("2755", "5910"))
+        freight = move.invoice_line_ids.filtered(lambda l: l.name.startswith("Fracht"))
+        self.assertFalse(freight.tax_ids)
+        self.assertEqual(move.amount_total, 263.73)

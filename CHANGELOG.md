@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.14.2
+
+### Changed
+- Postage rule: freight and packing now count as shipping costs: Fracht, Frachtkosten, Fracht & Verpackung(skosten), Verpackung, Verpackungspauschale, Transportkosten, Lieferkosten, Spedition(skosten), freight, packing (also with "anteilig"). Before, freight was left out on purpose. Only lines without a product; the tax stays as read (a line read without a tax stays without one).
+
 ## 19.0.1.14.1
 
 ### Added

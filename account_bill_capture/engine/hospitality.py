@@ -101,7 +101,8 @@ CARRIER_DOUBT = (r"\bbank\b", r"versicherung", r"\bhotel\b", r"gasthof", r"gasth
                  r"immobilien", r"energie", r"\bpension\b")
 SHIPPING_TEXT = (r"versandkosten", r"versandpauschale", r"versand\s*(und|&)\s*verpackung", r"\bporto\b", r"portokosten",
                  r"postgeb[uü]hr", r"paketgeb[uü]hr", r"zustellgeb[uü]hr", r"versandgeb[uü]hr", r"lieferpauschale",
-                 r"\bshipping\b")
+                 r"\bshipping\b", r"fracht", r"verpackung", r"transportkosten", r"lieferkosten", r"spedition", r"\bfreight\b",
+                 r"\bpacking\b")
 _CARRIER = re.compile("|".join(CARRIER), re.I)
 _CARRIER_DOUBT = re.compile("|".join(CARRIER_DOUBT), re.I)
 _SHIP_TEXT = re.compile("|".join(SHIPPING_TEXT), re.I)
@@ -116,9 +117,9 @@ def carrier(supplier_name):
 
 
 def is_shipping_text(line_text):
-    """A shipping cost line (freight is booked elsewhere and not taken)."""
+    """A shipping cost line (freight, packing and delivery costs count as shipping)."""
     text = line_text or ""
-    return bool(_SHIP_TEXT.search(text)) and "fracht" not in text.lower()
+    return bool(_SHIP_TEXT.search(text))
 
 
 # lines of a driving school bill (the supplier may be a sole trader without "Fahrschule" in the name):
