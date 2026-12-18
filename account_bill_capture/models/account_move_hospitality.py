@@ -8,6 +8,7 @@ from ..engine import hospitality
 
 _logger = logging.getLogger(__name__)
 
+ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
 
@@ -31,6 +32,17 @@ class AccountMoveHospitality(models.Model):
         if not code:
             return Account
         return self._bill_ai_account_by_code(code, NAMES[rate], rate)
+
+    def _bill_ai_accommodation_account(self, line_data):
+        """The accommodation account for an overnight stay line with 10 % tax, else empty."""
+        Account = self.env["account.account"]
+        company = self.company_id
+        rate = line_data.get("tax_rate")
+        code = (company.bill_accommodation_code or "").strip()
+        if (not company.bill_accommodation or not code or rate is None or abs(rate - 10) > 0.001
+                or not hospitality.is_accommodation(line_data.get("description"))):
+            return Account
+        return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
 
     def _bill_ai_account_by_code(self, code, name, rate):
         company = self.company_id

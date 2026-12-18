@@ -1790,3 +1790,27 @@ msgstr "Zeilen einer Rechnung, die nach Bewirtung aussehen (Restaurant, Speisen,
 #. module: account_bill_capture
 msgid "Meals and drinks go to the hospitality expense account of their tax rate; accommodation and local tax stay as they are."
 msgstr "Speisen und Getränke kommen auf das Bewirtungsaufwand-Konto ihres Steuersatzes; Übernachtung und Ortstaxe bleiben, wie sie sind."
+
+#. module: account_bill_capture
+msgid "Accommodation to its own account"
+msgstr "Übernachtung auf eigenes Konto"
+
+#. module: account_bill_capture
+msgid "Accommodation account code"
+msgstr "Kontocode Übernachtung"
+
+#. module: account_bill_capture
+msgid "Accommodation account"
+msgstr "Übernachtungskonto"
+
+#. module: account_bill_capture
+msgid "Accommodation expenses"
+msgstr "Übernachtungsaufwand"
+
+#. module: account_bill_capture
+msgid "Lines of a bill about an overnight stay (Übernachtung, Nächtigung, Zimmer, Logis, Beherbergung) with 10 % purchase tax are proposed on the accommodation account. The local tax is not accommodation. A missing account is created once."
+msgstr "Zeilen einer Rechnung über eine Übernachtung (Übernachtung, Nächtigung, Zimmer, Logis, Beherbergung) mit 10 % Einkaufssteuer werden auf das Übernachtungskonto vorbelegt. Die Ortstaxe zählt nicht dazu. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Overnight stays with 10 % tax go to the accommodation account. The local tax stays as it is."
+msgstr "Übernachtungen mit 10 % Steuer kommen auf das Übernachtungskonto. Die Ortstaxe bleibt, wie sie ist."

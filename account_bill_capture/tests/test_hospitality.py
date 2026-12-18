@@ -68,3 +68,48 @@ class TestHospitality(BillCase):
         self.assertEqual(move.invoice_line_ids.filtered(lambda l: l.name == "Abendessen").account_id, existing)
         self.assertNotIn(codes["Übernachtung"], ("7650", "7651"))
         self.assertNotIn(codes["Ortstaxe"], ("7650", "7651"))
+
+
+@tagged("post_install", "-at_install")
+class TestAccommodation(BillCase):
+
+    def read(self, *lines):
+        move = self.new_bill(partner=self.supplier)
+        total = sum(l["unit_price_net"] * (1 + l["tax_rate"] / 100) for l in lines)
+        self.read_bill(move, answer(lines=list(lines), total_net=sum(l["unit_price_net"] for l in lines),
+                                    total_tax=0.0, total_gross=round(total, 2)))
+        return {l.name: l.account_id.code for l in move.invoice_line_ids}
+
+    def test_keywords(self):
+        for text in ("Übernachtung", "2 Nächtigungen", "Doppelzimmer", "Zimmer 12", "Logis", "Beherbergung"):
+            self.assertTrue(hospitality.is_accommodation(text), text)
+        for text in ("Ortstaxe", "Nächtigungsabgabe", "Tourismusabgabe", "Abendessen", "Zimmerservice Taxe"):
+            self.assertFalse(hospitality.is_accommodation(text), text)
+
+    def test_off_by_default_and_rate_ten_only(self):
+        self.assertFalse(self.company.bill_accommodation)
+        self.tax(10), self.tax(20)
+        self.assertNotEqual(self.read(line("Übernachtung", 10))["Übernachtung"], "7360")
+        self.company.bill_accommodation = True
+        codes = self.read(line("Übernachtung", 10), line("Zimmer extra", 20), line("Ortstaxe", 0, 5.0))
+        self.assertEqual(codes["Übernachtung"], "7360")
+        self.assertNotEqual(codes["Zimmer extra"], "7360")      # only 10 %
+        self.assertNotEqual(codes["Ortstaxe"], "7360")          # local tax is not accommodation
+
+    def test_created_once_and_beats_history(self):
+        self.company.bill_accommodation = True
+        self.tax(10)
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "7360"), ("company_ids", "in", self.company.id)]).unlink()
+        self.post_history(self.supplier, "Übernachtung alt", account=self.expense_account("5010"))
+        self.assertEqual(self.read(line("Übernachtung", 10))["Übernachtung"], "7360")
+        self.read(line("Übernachtung", 10))
+        made = Account.search([("code", "=", "7360"), ("company_ids", "in", self.company.id)])
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made.account_type, "expense")
+
+    def test_overnight_with_breakfast_is_accommodation_not_hospitality(self):
+        self.company.write({"bill_accommodation": True, "bill_hospitality": True})
+        self.tax(10)
+        codes = self.read(line("Übernachtung mit Frühstück", 10))
+        self.assertEqual(codes["Übernachtung mit Frühstück"], "7360")

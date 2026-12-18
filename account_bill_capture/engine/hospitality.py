@@ -9,10 +9,14 @@ HOSPITALITY = (
     r"fr[uü]hst[uü]ck", r"getr[aä]nk", r"speisen", r"\bessen\b", r"men[uü]\b", r"\bcatering\b",
 )
 # lines that are not hospitality even when the bill comes from a restaurant or hotel
-EXCLUDED = (r"[uü]bernachtung", r"n[aä]chtigung", r"ortstaxe", r"nächtigungsabgabe", r"tourismus", r"\bzimmer\b",
+EXCLUDED = (r"[uü]bernachtung", r"n[aä]chtigung", r"ortstaxe", r"nächtigungsabgabe", r"tourismus", r"zimmer\b",
             r"\blogis\b", r"\bnacht\b", r"\bparken\b", r"parkgeb[uü]hr")
 # the name of the supplier alone is enough only for these
 SUPPLIER = (r"restaurant", r"gasthaus", r"gasthof", r"wirtshaus", r"gastst[aä]tte")
+
+# accommodation (a line about the local tax is not accommodation)
+ACCOMMODATION = (r"[uü]bernachtung", r"n[aä]chtigung", r"beherbergung", r"zimmer\b", r"\blogis\b")
+NOT_ACCOMMODATION = (r"ortstaxe", r"tourismus", r"n[aä]chtigungsabgabe", r"abgabe", r"\btaxe\b")
 
 _HOSP = re.compile("|".join(HOSPITALITY), re.I)
 _EXCL = re.compile("|".join(EXCLUDED), re.I)
@@ -25,3 +29,13 @@ def is_hospitality(line_text, supplier_name=""):
     if _EXCL.search(text):
         return False
     return bool(_HOSP.search(text) or _SUPP.search(supplier_name or ""))
+
+
+_ACC = re.compile("|".join(ACCOMMODATION), re.I)
+_NOT_ACC = re.compile("|".join(NOT_ACCOMMODATION), re.I)
+
+
+def is_accommodation(line_text):
+    """True for an overnight stay line; the local tax (Ortstaxe, Tourismusabgabe) never counts."""
+    text = line_text or ""
+    return bool(_ACC.search(text)) and not _NOT_ACC.search(text)

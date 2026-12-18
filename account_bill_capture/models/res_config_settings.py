@@ -13,6 +13,8 @@ class ResConfigSettings(models.TransientModel):
     bill_hospitality = fields.Boolean(related="company_id.bill_hospitality", readonly=False)
     bill_hospitality_code_20 = fields.Char(related="company_id.bill_hospitality_code_20", readonly=False)
     bill_hospitality_code_10 = fields.Char(related="company_id.bill_hospitality_code_10", readonly=False)
+    bill_accommodation = fields.Boolean(related="company_id.bill_accommodation", readonly=False)
+    bill_accommodation_code = fields.Char(related="company_id.bill_accommodation_code", readonly=False)
     bill_supplier_price_update = fields.Selection(related="company_id.bill_supplier_price_update", readonly=False)
     bill_price_change_limit = fields.Float(related="company_id.bill_price_change_limit", readonly=False)
     bill_update_standard_price = fields.Boolean(related="company_id.bill_update_standard_price", readonly=False)

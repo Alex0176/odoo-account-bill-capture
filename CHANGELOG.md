@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.5.0
+
+### Added
+- Accommodation: with the setting *Accommodation expenses* (off by default, per company) lines about an overnight stay (Übernachtung, Nächtigung, Zimmer, Logis, Beherbergung) with 10 % purchase tax are proposed on the accommodation account (code 7360 "Tages- und Nächtigungsgelder Inland", changeable). The local tax (Ortstaxe, Tourismusabgabe) is not accommodation and stays as it is. Same behaviour as the hospitality rule: the account is found by code, created once when missing, takes precedence over the supplier history; a stay with breakfast is accommodation, not hospitality.
+
 ## 19.0.1.4.0
 
 ### Added

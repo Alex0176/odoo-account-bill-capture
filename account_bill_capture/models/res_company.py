@@ -39,6 +39,12 @@ class ResCompany(models.Model):
              "A missing account is created once, with its default tax.")
     bill_hospitality_code_20 = fields.Char(string="Account code, 20 % tax", default="7650")
     bill_hospitality_code_10 = fields.Char(string="Account code, 10 % tax", default="7651")
+    bill_accommodation = fields.Boolean(
+        string="Accommodation to its own account",
+        help="Lines of a bill about an overnight stay (Übernachtung, Nächtigung, Zimmer, Logis, Beherbergung) "
+             "with 10 % purchase tax are proposed on the accommodation account. The local tax is not "
+             "accommodation. A missing account is created once.")
+    bill_accommodation_code = fields.Char(string="Accommodation account code", default="7360")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),
