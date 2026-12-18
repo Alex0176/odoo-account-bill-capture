@@ -49,3 +49,13 @@ _LOCAL = re.compile("|".join(LOCAL_TAX), re.I)
 def is_local_tax(line_text):
     """True for the local accommodation tax (Ortstaxe, Tourismusabgabe, Nächtigungsabgabe ...)."""
     return bool(_LOCAL.search(line_text or ""))
+
+
+# motor clubs: membership fees and the like, no VAT; recognised by the name of the supplier only
+MOTOR_CLUB = (r"[oö]e?amtc", r"\barb[oö]e?\b", r"automobil-?,?\s*motorrad", r"auto-?,?\s*motor-?\s*und\s*radfahrer",
+              r"touringclub")
+_CLUB = re.compile("|".join(MOTOR_CLUB), re.I)
+
+
+def is_motor_club(supplier_name):
+    return bool(_CLUB.search(supplier_name or ""))

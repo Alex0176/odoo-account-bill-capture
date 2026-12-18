@@ -2,6 +2,15 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.6.0
+
+### Added
+- Motor clubs: with the setting *Motor club bills* (off by default, per company) the lines of bills from ÖAMTC and ARBÖ (recognised by the supplier name: membership, club card, protection letter) are proposed on the vehicle account (code 7320 "PKW-Betriebsaufwand", changeable) without tax, whatever the history of the supplier says. The total of the bill stays as read. A line with a tax rate above 0 is not touched; petrol stations and garages are not affected.
+- All account rules: an account that does not exist is created automatically, an archived one is used again, and the line gets the hint "Account created automatically" (and a note on the bill).
+
+### Fixed
+- The hospitality rule no longer fails when an account code setting is empty.
+
 ## 19.0.1.5.1
 
 ### Changed

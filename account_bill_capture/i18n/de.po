@@ -1814,3 +1814,35 @@ msgstr "Zeilen einer Rechnung über eine Übernachtung (Übernachtung, Nächtigu
 #. module: account_bill_capture
 msgid "Overnight stays with 10 % tax go to the accommodation account. The local tax stays as it is."
 msgstr "Übernachtungen mit 10 % Steuer kommen auf das Übernachtungskonto. Die Ortstaxe bleibt, wie sie ist."
+
+#. module: account_bill_capture
+msgid "Motor club bills to the vehicle account"
+msgstr "Bills der Automobilclubs auf das Fahrzeugkonto"
+
+#. module: account_bill_capture
+msgid "Bills of the motor clubs (ÖAMTC, ARBÖ: membership, club card, protection letter) are proposed on the vehicle expense account without tax, whatever the history of the supplier says. A line with a tax rate above 0 is not touched. A missing account is created once."
+msgstr "Rechnungen der Automobilclubs (ÖAMTC, ARBÖ: Mitgliedschaft, Clubkarte, Schutzbrief) werden ohne Steuer auf das Fahrzeugaufwandkonto vorbelegt, was auch die Historie des Lieferanten sagt. Eine Zeile mit Steuersatz über 0 bleibt unberührt. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Vehicle account code"
+msgstr "Kontocode Fahrzeug"
+
+#. module: account_bill_capture
+msgid "Motor club account"
+msgstr "Konto Automobilclub"
+
+#. module: account_bill_capture
+msgid "Motor club bills"
+msgstr "Rechnungen der Automobilclubs"
+
+#. module: account_bill_capture
+msgid "Bills of ÖAMTC and ARBÖ go to the vehicle expense account without tax."
+msgstr "Rechnungen von ÖAMTC und ARBÖ kommen ohne Steuer auf das Fahrzeugaufwandkonto."
+
+#. module: account_bill_capture
+msgid "Account created automatically: %s"
+msgstr "Konto automatisch angelegt: %s"
+
+#. module: account_bill_capture
+msgid "Account %(code)s %(name)s was created automatically."
+msgstr "Konto %(code)s %(name)s wurde automatisch angelegt."

@@ -136,3 +136,88 @@ class TestAccommodation(BillCase):
         self.assertEqual(move.amount_total, 115.0)
         self.assertEqual(move.amount_tax, 10.0)
         self.assertFalse(move.bill_ai_tax_unclear)
+
+
+@tagged("post_install", "-at_install")
+class TestMotorClub(BillCase):
+
+    def club(self, name="ÖAMTC Österreichischer Automobil-, Motorrad- und Touringclub"):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def read(self, partner, *lines):
+        move = self.new_bill(partner=partner)
+        net = sum(l["unit_price_net"] for l in lines)
+        self.read_bill(move, answer(lines=list(lines), total_net=net, total_tax=0.0, total_gross=net))
+        return move
+
+    def test_names(self):
+        for name in ("ÖAMTC", "OEAMTC Wien", "ARBÖ", "ARBOE Landesverband", "Österreichischer Automobil-, Motorrad- und Touringclub",
+                     "ARBÖ Auto-, Motor- und Radfahrerbund Österreichs"):
+            self.assertTrue(hospitality.is_motor_club(name), name)
+        for name in ("Tankstelle Muster", "Autohaus Arbeit GmbH", "Muster-Strom GmbH", "Werkstatt"):
+            self.assertFalse(hospitality.is_motor_club(name), name)
+
+    def test_off_by_default(self):
+        self.assertFalse(self.company.bill_motor_club)
+        move = self.read(self.club(), line("Clubkarte", 0, 231.9))
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "7320")
+
+    def test_account_without_tax_total_unchanged_and_beats_history(self):
+        self.company.bill_motor_club = True
+        tax20 = self.tax(20)
+        account = self.expense_account("7320")
+        account.tax_ids = tax20                      # the account proposes 20 % by default
+        partner = self.club()
+        self.post_history(partner, "Clubkarte alt", account=self.expense_account("5010"))
+        move = self.read(partner, line("Clubkarte", 0, 231.9), line("Schutzbrief", 0, 45.0))
+        for l in move.invoice_line_ids:
+            self.assertEqual(l.account_id, account)
+            self.assertFalse(l.tax_ids)
+        self.assertEqual(move.amount_total, 276.9)
+        self.assertEqual(move.amount_tax, 0.0)
+
+    def test_created_once_and_only_clubs(self):
+        self.company.bill_motor_club = True
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "7320"), ("company_ids", "in", self.company.id)]).unlink()
+        self.read(self.club(), line("Mitgliedschaft", 0, 50.0))
+        self.read(self.club("ARBÖ"), line("Fahrerkarte", 0, 30.0))
+        made = Account.search([("code", "=", "7320"), ("company_ids", "in", self.company.id)])
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made.account_type, "expense")
+        self.assertFalse(made.tax_ids)
+        garage = self.read(self.club("Tankstelle Muster"), line("Diesel", 0, 40.0))
+        self.assertNotEqual(garage.invoice_line_ids.account_id, made)
+
+    def test_taxed_line_is_not_touched(self):
+        self.company.bill_motor_club = True
+        self.tax(20)
+        move = self.new_bill(partner=self.club())
+        self.read_bill(move, answer(lines=[line("Pannenhilfe", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "7320")
+
+
+@tagged("post_install", "-at_install")
+class TestAccountCreation(BillCase):
+
+    def test_archived_account_is_reused_and_creation_is_noted(self):
+        self.company.bill_hospitality = True
+        self.tax(10)
+        Account = self.env["account.account"].with_context(active_test=False)
+        Account.search([("code", "=", "7651"), ("company_ids", "in", self.company.id)]).unlink()
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(lines=[line("Abendessen", 10)], total_net=50.0, total_tax=0.0, total_gross=55.0))
+        row = move.invoice_line_ids
+        self.assertEqual(row.account_id.code, "7651")
+        self.assertIn("7651", row.bill_ai_hint)                        # "created automatically"
+        row.account_id.active = False                                  # archived by someone
+        again = self.new_bill(partner=self.supplier)
+        self.read_bill(again, answer(lines=[line("Abendessen", 10)], total_net=50.0, total_tax=0.0, total_gross=55.0))
+        self.assertTrue(again.invoice_line_ids.account_id.active)
+        self.assertEqual(Account.search_count([("code", "=", "7651"), ("company_ids", "in", self.company.id)]), 1)
+
+    def test_empty_code_does_not_break_the_reading(self):
+        self.company.write({"bill_hospitality": True, "bill_hospitality_code_20": False, "bill_hospitality_code_10": False})
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(lines=[line("Abendessen", 20)], total_net=50.0, total_tax=10.0, total_gross=60.0))
+        self.assertTrue(move.invoice_line_ids)

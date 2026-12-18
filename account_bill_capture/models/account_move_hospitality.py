@@ -9,6 +9,7 @@ from ..engine import hospitality
 _logger = logging.getLogger(__name__)
 
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
+MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
 
@@ -28,10 +29,22 @@ class AccountMoveHospitality(models.Model):
         if rate is None or abs(rate - round(rate)) > 0.001 or int(round(rate)) not in NAMES:
             return Account
         rate = int(round(rate))
-        code = (company.bill_hospitality_code_20 if rate == 20 else company.bill_hospitality_code_10 or "").strip()
+        code = ((company.bill_hospitality_code_20 if rate == 20 else company.bill_hospitality_code_10) or "").strip()
         if not code:
             return Account
         return self._bill_ai_account_by_code(code, NAMES[rate], rate)
+
+    def _bill_ai_motor_club_line(self, line_data, supplier_name):
+        """A line of a motor club bill without tax: vehicle account, the line stays without tax."""
+        company = self.company_id
+        rate = line_data.get("tax_rate")
+        return bool(company.bill_motor_club and (company.bill_motor_club_code or "").strip()
+                    and (rate is None or abs(rate) < 0.001) and hospitality.is_motor_club(supplier_name))
+
+    def _bill_ai_motor_club_account(self, line_data, supplier_name):
+        if not self._bill_ai_motor_club_line(line_data, supplier_name):
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(self.company_id.bill_motor_club_code.strip(), MOTOR_CLUB_NAME, 0)
 
     def _bill_ai_local_tax_line(self, line_data):
         """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account
@@ -58,13 +71,21 @@ class AccountMoveHospitality(models.Model):
         return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10)
 
     def _bill_ai_account_by_code(self, code, name, rate):
+        """The account of this code in the company: found (an archived one is taken back into use), else
+        created once with the mandatory fields. The default tax only when it is clear."""
         company = self.company_id
-        Account = self.env["account.account"].sudo().with_company(company)
+        Account = self.env["account.account"].sudo().with_company(company).with_context(active_test=False)
         domain = [("code", "=", code), ("company_ids", "in", company.id)]
         account = Account.search(domain, limit=1)
         if account:
+            if not account.active:
+                account.active = True
+                _logger.info("Account %s of company %s was archived and is used again", code, company.id)
+                self._bill_ai_note_new_account(account)
             return account
-        taxes, _problem = self._bill_ai_tax_for(rate, self.env["account.tax"])  # the clear one, else none
+        taxes = self.env["account.tax"]
+        if rate:
+            taxes, _problem = self._bill_ai_tax_for(rate, taxes)  # the clear one, else none
         values = {"code": code, "name": name, "account_type": "expense",
                   "company_ids": [Command.link(company.id)]}
         if taxes:
@@ -72,9 +93,14 @@ class AccountMoveHospitality(models.Model):
         try:
             with self.env.cr.savepoint():
                 account = Account.create(values)
-            _logger.info("Hospitality account %s created for company %s", code, company.id)
+            _logger.info("Account %s created automatically for company %s", code, company.id)
+            self._bill_ai_note_new_account(account)
         except Exception:  # noqa: BLE001 - created meanwhile by another reading: take that one
             account = Account.search(domain, limit=1)
             if not account:
-                _logger.exception("Hospitality account %s could not be created", code)
+                _logger.exception("Account %s could not be created", code)
         return account
+
+    def _bill_ai_note_new_account(self, account):
+        """Remember accounts created or reactivated during this reading (hint on the line)."""
+        self.env.cr.__dict__.setdefault("bill_ai_new_accounts", set()).add(account.id)

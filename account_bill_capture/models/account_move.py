@@ -862,11 +862,19 @@ class AccountMove(models.Model):
             art = ld["art"]
             missing, hints = False, []
             account = hist["account"] if hist else False
+            supplier_name = partner.name if partner else (data.get("supplier") or {}).get("name") or ""
+            motor_club_account = self._bill_ai_motor_club_account(ld, supplier_name)
             accommodation_account = self._bill_ai_accommodation_account(ld)
-            hospitality_account = accommodation_account or self._bill_ai_hospitality_account(ld, partner)
+            hospitality_account = (motor_club_account or accommodation_account
+                                   or self._bill_ai_hospitality_account(ld, partner))
             if hospitality_account:
                 account = hospitality_account
-                hints.append(_("Accommodation account") if accommodation_account else _("Hospitality expense account"))
+                hints.append(_("Motor club account") if motor_club_account else
+                             _("Accommodation account") if accommodation_account else _("Hospitality expense account"))
+                if hospitality_account.id in self.env.cr.__dict__.get("bill_ai_new_accounts", ()):
+                    hints.append(_("Account created automatically: %s", hospitality_account.code))
+                    info.append(_("Account %(code)s %(name)s was created automatically.",
+                                  code=hospitality_account.code, name=hospitality_account.name))
             if not product:
                 if art == "laufende_kosten" or mode == "general":
                     if company.bill_general_product and (account or usual_account):
@@ -882,7 +890,7 @@ class AccountMove(models.Model):
                     missing = True
                     hints.append(_("Product missing"))
                     account = account or usual_account
-            if self._bill_ai_local_tax_line(ld):  # the local tax has no purchase tax, whatever the account proposes
+            if self._bill_ai_local_tax_line(ld) or self._bill_ai_motor_club_line(ld, supplier_name):  # the local tax has no purchase tax, whatever the account proposes
                 taxes, tax_problem = self.env["account.tax"], ""
             if tax_problem:
                 flags["bill_ai_tax_unclear"] = True
