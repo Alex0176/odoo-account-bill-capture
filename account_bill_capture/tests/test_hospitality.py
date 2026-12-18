@@ -374,3 +374,38 @@ class TestShipping(BillCase):
         again = self.booked(self.partner("GLS Austria"), [line("Paket", 0, 10.0)], 10.0, 0.0)
         self.assertNotEqual(again.invoice_line_ids.account_id, made)
         self.assertIn("2755", again.invoice_line_ids.bill_ai_hint)
+
+
+@tagged("post_install", "-at_install")
+class TestLongCodes(BillCase):
+
+    def test_codes_are_padded_to_the_length_of_the_chart(self):
+        move = self.new_bill(partner=self.supplier)
+        self.assertEqual(move._bill_ai_full_code("7651"), "7651")           # 4 digit chart: as entered
+        self.company.env.cr.bill_ai_chart_digits = {self.company.id: 6}      # a 6 digit chart
+        self.assertEqual(move._bill_ai_full_code("7651"), "765100")
+        self.assertEqual(move._bill_ai_full_code(" 2755 "), "275500")
+        self.assertEqual(move._bill_ai_full_code("765010"), "765010")       # already long: unchanged
+        self.assertEqual(move._bill_ai_full_code("76510001"), "76510001")
+        self.env.cr.bill_ai_chart_digits = {}
+        self.assertEqual(move._bill_ai_chart_digits(), 4)                    # measured from the chart (Austria: 4)
+
+    def test_six_digit_chart_finds_creates_and_refuses(self):
+        self.company.write({"bill_hospitality": True, "bill_accommodation": True})
+        self.env.cr.bill_ai_chart_digits = {self.company.id: 6}
+        self.tax(10), self.tax(20)
+        Account = self.env["account.account"]
+        for code in ("765100", "765000", "736000"):
+            Account.search([("code", "=", code), ("company_ids", "in", self.company.id)]).unlink()
+        fitting = self.named_account("765100", "Bewirtungskosten")            # 7651 in a 6 digit chart
+        group = self.named_account("765000", "7650 bis 7680 Werbung und Repräsentationen")   # a range, not for meals
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(lines=[line("Abendessen", 10), line("Mittagessen", 20), line("Übernachtung", 10, 80.0)],
+                                    total_net=180.0, total_tax=0.0, total_gross=198.0))
+        rows = {l.name: l for l in move.invoice_line_ids}
+        self.assertEqual(rows["Abendessen"].account_id, fitting)                 # 7651 -> 765100
+        self.assertNotEqual(rows["Mittagessen"].account_id, group)               # 7650 -> 765000 does not fit: refused
+        self.assertIn("765000", rows["Mittagessen"].bill_ai_hint)
+        made = rows["Übernachtung"].account_id
+        self.assertEqual(made.code, "736000")                                    # 7360 missing -> created as 736000
+        self.assertEqual(Account.search_count([("code", "=", "736000"), ("company_ids", "in", self.company.id)]), 1)

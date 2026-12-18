@@ -113,10 +113,30 @@ class AccountMoveHospitality(models.Model):
             return Account
         return self._bill_ai_account_by_code(code, ACCOMMODATION_NAME, 10, "accommodation")
 
+    def _bill_ai_chart_digits(self):
+        """The usual length of the account codes of the company (the length of its chart), 0 when unknown."""
+        cache = self.env.cr.__dict__.setdefault("bill_ai_chart_digits", {})
+        company = self.company_id
+        if company.id not in cache:
+            self.env.cr.execute(
+                "SELECT length(code_store ->> %s), count(*) FROM account_account WHERE code_store ? %s "
+                "GROUP BY 1 ORDER BY 2 DESC LIMIT 1", [str(company.id), str(company.id)])
+            row = self.env.cr.fetchone()
+            cache[company.id] = row[0] if row and row[1] >= 10 else 0
+        return cache[company.id]
+
+    def _bill_ai_full_code(self, code):
+        """The code of the rule in the length of the chart of the company: charts with 6 digits write 7651 as
+        765100. A code that is already as long as the chart (or longer) stays as entered."""
+        code = (code or "").strip()
+        digits = self._bill_ai_chart_digits()
+        return code.ljust(digits, "0") if digits and len(code) < digits else code
+
     def _bill_ai_account_by_code(self, code, name, rate, purpose):
         """The account of this code in the company: found (an archived one is taken back into use), else
         created once with the mandatory fields. The default tax only when it is clear."""
         company = self.company_id
+        code = self._bill_ai_full_code(code)
         Account = self.env["account.account"].sudo().with_company(company).with_context(active_test=False)
         domain = [("code", "=", code), ("company_ids", "in", company.id)]
         account = Account.search(domain, limit=1)

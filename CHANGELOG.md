@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.8.1
+
+### Fixed
+- Charts with longer account codes: the codes of the rules (7650, 7651, 7360, 7320, 7770, 2755 ...) are written to the length of the chart of the company (measured from the account codes of the company, for example 6: 7651 becomes 765100). Finding, creating and the hints use the full code. A code entered as long as the chart or longer stays as entered. Charts with 4 digits are not affected.
+
 ## 19.0.1.8.0
 
 ### Added
