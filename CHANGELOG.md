@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.14.1
+
+### Added
+- Readings in progress: a reading is marked as running for the time it takes (in a transaction of its own, so everybody sees it at once). Settings, Accounting, vendor bills shows *Readings in progress* (number and age of the oldest); `env["account.bill.capture.reading"].status()` returns `{"running": n, "oldest_seconds": s, "stale": n}` and `SELECT count(*) FROM account_bill_capture_reading WHERE started > now() at time zone 'utc' - interval '15 minutes'` does the same in SQL. Stop the service when it is 0; a mark older than 15 minutes is a leftover of a killed process and is counted as stale.
+
 ## 19.0.1.14.0
 
 ### Added

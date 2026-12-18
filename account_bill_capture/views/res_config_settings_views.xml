@@ -13,6 +13,10 @@
                         <field name="bill_capture_cash_upload"/> <label for="bill_capture_cash_upload"/>
                     </div>
                     <div class="text-muted">Providers and their purposes: Settings, AI Translation, Providers.</div>
+                    <div class="text-muted" invisible="bill_capture_mode == 'off'">
+                        <label for="bill_readings_running"/> <field name="bill_readings_running"/>
+                        (stop the service only when this is 0)
+                    </div>
                 </setting>
                 <setting id="bill_unknown_product_mode" string="Positions without a product" company_dependent="1"
                          help="What happens when no existing product fits a position. Created products are never stocked, not for sale and not published.">

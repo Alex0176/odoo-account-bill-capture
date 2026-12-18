@@ -277,6 +277,17 @@ class AccountMove(models.Model):
             _("The AI reading did not work."), message)
 
     def _bill_ai_run(self, code, origin):
+        """One reading of this draft, marked as running for the time it takes (see
+        ``account.bill.capture.reading.status``): somebody who wants to stop the service can look first."""
+        self.ensure_one()
+        Reading = self.env["account.bill.capture.reading"]
+        mark = Reading._start(self)
+        try:
+            return self._bill_ai_run_reading(code, origin)
+        finally:
+            Reading._stop(mark)
+
+    def _bill_ai_run_reading(self, code, origin):
         """One reading of this draft. Returns ``{"state": done|failed|wait, "message": text}``.
 
         The attachment goes to one provider only. Errors are stored on the draft (which stays

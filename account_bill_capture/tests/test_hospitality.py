@@ -875,3 +875,34 @@ class TestTravel(BillCase):
         off = self.new_bill(partner=self.partner("ÖBB-Personenverkehr AG"))
         self.read_bill(off, answer(lines=[line("Einzelfahrt Wien - Graz", 10, 30.0)], total_net=30.0, total_tax=3.0, total_gross=33.0))
         self.assertNotEqual(off.invoice_line_ids.account_id.code, "7340")
+
+
+@tagged("post_install", "-at_install")
+class TestReadingMark(BillCase):
+
+    def test_a_running_reading_is_visible_and_gone_afterwards(self):
+        from .common import ScriptedBillProvider
+        Reading = self.env["account.bill.capture.reading"]
+        before = Reading.status()
+        move = self.new_bill()
+        seen = {}
+        original = ScriptedBillProvider._complete_document
+
+        def spy(this, *args, **kwargs):
+            seen["during"] = Reading.status()["running"]
+            return original(this, *args, **kwargs)
+
+        ScriptedBillProvider._complete_document = spy
+        try:
+            self.read_bill(move, answer())
+        finally:
+            ScriptedBillProvider._complete_document = original
+        self.assertEqual(Reading.status()["running"], before["running"])        # removed at the end
+        self.assertGreaterEqual(seen.get("during", 0), before["running"])
+
+    def test_stale_marks_are_counted_apart(self):
+        Reading = self.env["account.bill.capture.reading"]
+        self.env.cr.execute("INSERT INTO account_bill_capture_reading (move_id, company_id, started) "
+                            "VALUES (0, 0, now() at time zone 'utc' - interval '2 hours')")
+        status = Reading.status()
+        self.assertGreaterEqual(status["stale"], 1)

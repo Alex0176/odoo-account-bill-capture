@@ -2082,3 +2082,11 @@ msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt wird auf die R
 #. module: account_bill_capture
 msgid "Ticket: domestic or abroad is not clear, not booked on the travel accounts"
 msgstr "Ticket: Inland oder Ausland ist nicht klar, nicht auf die Reisekonten gebucht"
+
+#. module: account_bill_capture
+msgid "Readings in progress"
+msgstr "Laufende Lesungen"
+
+#. module: account_bill_capture
+msgid "Bill reading in progress"
+msgstr "Beleg wird gerade gelesen"

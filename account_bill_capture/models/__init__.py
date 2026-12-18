@@ -14,3 +14,4 @@ from . import account_move_pdf
 from . import account_move_recurring
 from . import account_move_hospitality
 from . import ir_attachment
+from . import account_bill_capture_reading
