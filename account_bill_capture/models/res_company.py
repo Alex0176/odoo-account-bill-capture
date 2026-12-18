@@ -32,6 +32,13 @@ class ResCompany(models.Model):
         string="Collective product per expense account",
         help="General lines get the collective product 'General expense' of their expense account, so "
              "reports by product stay possible. The collective products are services without stock.")
+    bill_hospitality = fields.Boolean(
+        string="Hospitality expenses to their own accounts",
+        help="Lines of a bill that read as hospitality (restaurant, meals, drinks; never accommodation or "
+             "local tax) are proposed on the hospitality expense account of their tax rate (20 % or 10 %). "
+             "A missing account is created once, with its default tax.")
+    bill_hospitality_code_20 = fields.Char(string="Account code, 20 % tax", default="7650")
+    bill_hospitality_code_10 = fields.Char(string="Account code, 10 % tax", default="7651")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

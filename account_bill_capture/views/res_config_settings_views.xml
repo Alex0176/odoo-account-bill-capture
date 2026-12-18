@@ -19,6 +19,14 @@
                     <field name="bill_unknown_product_mode"/>
                     <div class="mt-2"><field name="bill_general_product"/> <label for="bill_general_product"/></div>
                 </setting>
+                <setting id="bill_hospitality" string="Hospitality expenses" company_dependent="1"
+                         help="Meals and drinks go to the hospitality expense account of their tax rate; accommodation and local tax stay as they are.">
+                    <field name="bill_hospitality"/>
+                    <div class="mt-2" invisible="not bill_hospitality">
+                        <label for="bill_hospitality_code_20"/> <field name="bill_hospitality_code_20"/>
+                        <label for="bill_hospitality_code_10"/> <field name="bill_hospitality_code_10"/>
+                    </div>
+                </setting>
                 <setting id="bill_supplier_price_update" string="Vendor prices on products" company_dependent="1"
                          help="The price of a bill is entered on the vendor list of the product (all vendors stay).">
                     <field name="bill_supplier_price_update"/>

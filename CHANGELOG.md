@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.4.0
+
+### Added
+- Hospitality expenses: with the setting *Hospitality expenses* (off by default, per company) lines that read as meals or drinks (restaurant, Gasthaus, Abendessen, Getränke, Menü, Bewirtung ...) are proposed on a hospitality expense account chosen by the tax rate of the line: 20 % account code 7650, 10 % account code 7651 (codes changeable in the settings; the account is found by code in the company, never by a fixed id). Accommodation, local tax and similar lines are never taken. A missing account is created once (type expense, this company, the clear default purchase tax of that rate if there is one); a second run finds it and creates nothing. Nothing is posted.
+
 ## 19.0.1.3.0
 
 ### Added

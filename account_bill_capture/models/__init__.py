@@ -12,3 +12,4 @@ from . import account_move_prices
 from . import res_partner_pdf
 from . import account_move_pdf
 from . import account_move_recurring
+from . import account_move_hospitality

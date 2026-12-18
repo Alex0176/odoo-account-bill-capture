@@ -1762,3 +1762,31 @@ msgstr "beispiel.com, beispiel.at"
 #: code:addons/account_bill_capture/models/account_move.py:0
 msgid "This bill is being changed right now. Please try again in a moment."
 msgstr "Diese Rechnung wird gerade geändert. Bitte gleich noch einmal versuchen."
+
+#. module: account_bill_capture
+msgid "Account code, 10 % tax"
+msgstr "Kontocode, 10 % Steuer"
+
+#. module: account_bill_capture
+msgid "Account code, 20 % tax"
+msgstr "Kontocode, 20 % Steuer"
+
+#. module: account_bill_capture
+msgid "Hospitality expense account"
+msgstr "Bewirtungsaufwand-Konto"
+
+#. module: account_bill_capture
+msgid "Hospitality expenses"
+msgstr "Bewirtungsaufwand"
+
+#. module: account_bill_capture
+msgid "Hospitality expenses to their own accounts"
+msgstr "Bewirtungsaufwand auf eigene Konten"
+
+#. module: account_bill_capture
+msgid "Lines of a bill that read as hospitality (restaurant, meals, drinks; never accommodation or local tax) are proposed on the hospitality expense account of their tax rate (20 % or 10 %). A missing account is created once, with its default tax."
+msgstr "Zeilen einer Rechnung, die nach Bewirtung aussehen (Restaurant, Speisen, Getränke; nie Übernachtung oder Ortstaxe), werden auf das Bewirtungsaufwand-Konto ihres Steuersatzes (20 % oder 10 %) vorbelegt. Ein fehlendes Konto wird einmal angelegt, mit seiner Standardsteuer."
+
+#. module: account_bill_capture
+msgid "Meals and drinks go to the hospitality expense account of their tax rate; accommodation and local tax stay as they are."
+msgstr "Speisen und Getränke kommen auf das Bewirtungsaufwand-Konto ihres Steuersatzes; Übernachtung und Ortstaxe bleiben, wie sie sind."

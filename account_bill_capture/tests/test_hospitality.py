@@ -1,0 +1,70 @@
+# Copyright 2026 Biricon IT Services GmbH
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+from odoo.tests.common import tagged
+
+from ..engine import hospitality
+from .common import BillCase, answer
+
+
+def line(text, rate=10, price=50.0):
+    return {"description": text, "item_number": None, "quantity": 1, "unit": None,
+            "unit_price_net": price, "discount_percent": 0, "tax_rate": rate, "art": "dienstleistung"}
+
+
+@tagged("post_install", "-at_install")
+class TestHospitality(BillCase):
+
+    def read(self, *lines):
+        move = self.new_bill(partner=self.supplier)
+        total = sum(l["unit_price_net"] * (1 + l["tax_rate"] / 100) for l in lines)
+        self.read_bill(move, answer(lines=list(lines), total_net=sum(l["unit_price_net"] for l in lines),
+                                    total_tax=0.0, total_gross=round(total, 2)))
+        return move
+
+    def accounts(self, move):
+        return {l.name: l.account_id.code for l in move.invoice_line_ids}
+
+    def test_keywords(self):
+        self.assertTrue(hospitality.is_hospitality("Abendessen 2 Personen"))
+        self.assertTrue(hospitality.is_hospitality("Getränke"))
+        self.assertTrue(hospitality.is_hospitality("Tagesmenü"))
+        self.assertTrue(hospitality.is_hospitality("Pauschale", "Gasthof Muster"))
+        self.assertFalse(hospitality.is_hospitality("Übernachtung mit Frühstück"))
+        self.assertFalse(hospitality.is_hospitality("Ortstaxe", "Gasthof Muster"))
+        self.assertFalse(hospitality.is_hospitality("Schraube M6"))
+        self.assertFalse(hospitality.is_hospitality("Essenz"))
+
+    def test_off_by_default(self):
+        self.assertFalse(self.company.bill_hospitality)
+        move = self.read(line("Abendessen"))
+        self.assertNotIn("7651", self.accounts(move).values())
+
+    def test_missing_accounts_are_created_once(self):
+        self.company.bill_hospitality = True
+        tax20 = self.tax(20)
+        self.company.account_purchase_tax_id = tax20
+        Account = self.env["account.account"]
+        for code in ("7650", "7651"):
+            Account.search([("code", "=", code), ("company_ids", "in", self.company.id)]).unlink()
+        move = self.read(line("Abendessen", 10), line("Mittagessen Getränke", 20))
+        codes = self.accounts(move)
+        self.assertEqual(codes["Abendessen"], "7651")
+        self.assertEqual(codes["Mittagessen Getränke"], "7650")
+        made = Account.search([("code", "in", ("7650", "7651")), ("company_ids", "in", self.company.id)])
+        self.assertEqual(len(made), 2)
+        self.assertEqual(set(made.mapped("account_type")), {"expense"})
+        self.assertEqual(made.filtered(lambda a: a.code == "7650").tax_ids, tax20)   # the clear default tax
+        self.read(line("Abendessen", 10))          # a second run creates nothing new
+        again = Account.search([("code", "in", ("7650", "7651")), ("company_ids", "in", self.company.id)])
+        self.assertEqual(again, made)
+
+    def test_existing_account_is_used_and_only_meals(self):
+        self.company.bill_hospitality = True
+        self.tax(20), self.tax(10)
+        existing = self.expense_account("7651")
+        move = self.read(line("Abendessen", 10), line("Übernachtung", 10), line("Ortstaxe", 0, 5.0))
+        codes = self.accounts(move)
+        self.assertEqual(codes["Abendessen"], "7651")
+        self.assertEqual(move.invoice_line_ids.filtered(lambda l: l.name == "Abendessen").account_id, existing)
+        self.assertNotIn(codes["Übernachtung"], ("7650", "7651"))
+        self.assertNotIn(codes["Ortstaxe"], ("7650", "7651"))

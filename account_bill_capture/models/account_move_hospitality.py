@@ -1,0 +1,55 @@
+# Copyright 2026 Biricon IT Services GmbH
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+import logging
+
+from odoo import Command, models
+
+from ..engine import hospitality
+
+_logger = logging.getLogger(__name__)
+
+NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
+
+
+class AccountMoveHospitality(models.Model):
+    _inherit = "account.move"
+
+    def _bill_ai_hospitality_account(self, line_data, partner):
+        """The hospitality expense account for a meal or drinks line (20 % or 10 % tax), else empty.
+        Looked up by code in the company, created once when it is missing."""
+        Account = self.env["account.account"]
+        company = self.company_id
+        if not company.bill_hospitality:
+            return Account
+        if not hospitality.is_hospitality(line_data.get("description"), partner.name if partner else ""):
+            return Account
+        rate = line_data.get("tax_rate")
+        if rate is None or abs(rate - round(rate)) > 0.001 or int(round(rate)) not in NAMES:
+            return Account
+        rate = int(round(rate))
+        code = (company.bill_hospitality_code_20 if rate == 20 else company.bill_hospitality_code_10 or "").strip()
+        if not code:
+            return Account
+        return self._bill_ai_account_by_code(code, NAMES[rate], rate)
+
+    def _bill_ai_account_by_code(self, code, name, rate):
+        company = self.company_id
+        Account = self.env["account.account"].sudo().with_company(company)
+        domain = [("code", "=", code), ("company_ids", "in", company.id)]
+        account = Account.search(domain, limit=1)
+        if account:
+            return account
+        taxes, _problem = self._bill_ai_tax_for(rate, self.env["account.tax"])  # the clear one, else none
+        values = {"code": code, "name": name, "account_type": "expense",
+                  "company_ids": [Command.link(company.id)]}
+        if taxes:
+            values["tax_ids"] = [Command.set(taxes.ids)]
+        try:
+            with self.env.cr.savepoint():
+                account = Account.create(values)
+            _logger.info("Hospitality account %s created for company %s", code, company.id)
+        except Exception:  # noqa: BLE001 - created meanwhile by another reading: take that one
+            account = Account.search(domain, limit=1)
+            if not account:
+                _logger.exception("Hospitality account %s could not be created", code)
+        return account

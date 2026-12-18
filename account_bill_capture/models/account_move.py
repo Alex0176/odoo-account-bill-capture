@@ -862,6 +862,10 @@ class AccountMove(models.Model):
             art = ld["art"]
             missing, hints = False, []
             account = hist["account"] if hist else False
+            hospitality_account = self._bill_ai_hospitality_account(ld, partner)
+            if hospitality_account:
+                account = hospitality_account
+                hints.append(_("Hospitality expense account"))
             if not product:
                 if art == "laufende_kosten" or mode == "general":
                     if company.bill_general_product and (account or usual_account):
