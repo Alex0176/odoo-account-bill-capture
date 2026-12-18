@@ -221,3 +221,45 @@ class TestAccountCreation(BillCase):
         move = self.new_bill(partner=self.supplier)
         self.read_bill(move, answer(lines=[line("Abendessen", 20)], total_net=50.0, total_tax=10.0, total_gross=60.0))
         self.assertTrue(move.invoice_line_ids)
+
+
+@tagged("post_install", "-at_install")
+class TestTraining(BillCase):
+
+    def school(self, name="Fahrschule Muster GmbH"):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def test_name(self):
+        self.assertTrue(hospitality.is_training_supplier("Fahrschule Muster"))
+        self.assertTrue(hospitality.is_training_supplier("Auto-Fahrschule Huber"))
+        self.assertFalse(hospitality.is_training_supplier("Autohaus Muster"))
+
+    def test_driving_school_goes_to_training_account_with_tax_and_is_created(self):
+        self.assertFalse(self.company.bill_training)
+        self.company.bill_training = True
+        tax20 = self.tax(20)
+        self.company.account_purchase_tax_id = tax20
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "6660"), ("company_ids", "in", self.company.id)]).unlink()
+        partner = self.school()
+        self.post_history(partner, "Fahrstunde alt", account=self.expense_account("5010"))
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=[line("Fahrstunden Praxis 10 x 50 min", 20, 600.0)],
+                                    total_net=600.0, total_tax=120.0, total_gross=720.0))
+        row = move.invoice_line_ids
+        self.assertEqual(row.account_id.code, "6660")
+        self.assertEqual(row.tax_ids, tax20)
+        self.assertEqual(move.amount_total, 720.0)
+        self.assertIn("6660", row.bill_ai_hint)
+        made = Account.search([("code", "=", "6660"), ("company_ids", "in", self.company.id)])
+        self.assertEqual((len(made), made.account_type), (1, "expense"))
+        again = self.new_bill(partner=partner)
+        self.read_bill(again, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
+        self.assertEqual(Account.search_count([("code", "=", "6660"), ("company_ids", "in", self.company.id)]), 1)
+
+    def test_other_suppliers_untouched(self):
+        self.company.bill_training = True
+        self.tax(20)
+        move = self.new_bill(partner=self.supplier)
+        self.read_bill(move, answer(lines=[line("Fahrstunden", 20, 60.0)], total_net=60.0, total_tax=12.0, total_gross=72.0))
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "6660")

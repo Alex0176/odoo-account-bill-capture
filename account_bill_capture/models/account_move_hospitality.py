@@ -10,6 +10,7 @@ _logger = logging.getLogger(__name__)
 
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
 MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
+TRAINING_NAME = "Aus- und Fortbildungsaufwand"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
 
@@ -45,6 +46,15 @@ class AccountMoveHospitality(models.Model):
         if not self._bill_ai_motor_club_line(line_data, supplier_name):
             return self.env["account.account"]
         return self._bill_ai_account_by_code(self.company_id.bill_motor_club_code.strip(), MOTOR_CLUB_NAME, 0)
+
+    def _bill_ai_training_account(self, line_data, supplier_name):
+        """Training account for a bill of a driving school; the tax of the line stays as read."""
+        company = self.company_id
+        code = (company.bill_training_code or "").strip()
+        if not (company.bill_training and code and hospitality.is_training_supplier(supplier_name)):
+            return self.env["account.account"]
+        rate = line_data.get("tax_rate")
+        return self._bill_ai_account_by_code(code, TRAINING_NAME, int(round(rate)) if rate else 0)
 
     def _bill_ai_local_tax_line(self, line_data):
         """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account

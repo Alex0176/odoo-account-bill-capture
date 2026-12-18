@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.7.0
+
+### Added
+- Driving schools: with the setting *Driving school bills* (off by default, per company) the lines of a bill from a supplier whose name contains Fahrschule are proposed on the training account (code 6660 "Aus- und Fortbildungsaufwand", changeable) instead of the account of the supplier history. The tax stays as read (normally 20 %). Missing account: created once.
+
 ## 19.0.1.6.0
 
 ### Added

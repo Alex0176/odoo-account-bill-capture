@@ -51,6 +51,12 @@ class ResCompany(models.Model):
              "the vehicle expense account without tax, whatever the history of the supplier says. A line with "
              "a tax rate above 0 is not touched. A missing account is created once.")
     bill_motor_club_code = fields.Char(string="Vehicle account code", default="7320")
+    bill_training = fields.Boolean(
+        string="Driving school bills to the training account",
+        help="Bills of a driving school (the supplier name contains Fahrschule) are proposed on the training "
+             "account, whatever the history of the supplier says. The tax stays as read. A missing account is "
+             "created once.")
+    bill_training_code = fields.Char(string="Training account code", default="6660")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

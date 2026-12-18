@@ -59,3 +59,12 @@ _CLUB = re.compile("|".join(MOTOR_CLUB), re.I)
 
 def is_motor_club(supplier_name):
     return bool(_CLUB.search(supplier_name or ""))
+
+
+# driving schools: training of employees, recognised by the name of the supplier
+TRAINING_SUPPLIER = (r"fahrschul", r"fahrschule", r"fahrausbildung")
+_TRAIN = re.compile("|".join(TRAINING_SUPPLIER), re.I)
+
+
+def is_training_supplier(supplier_name):
+    return bool(_TRAIN.search(supplier_name or ""))

@@ -1846,3 +1846,27 @@ msgstr "Konto automatisch angelegt: %s"
 #. module: account_bill_capture
 msgid "Account %(code)s %(name)s was created automatically."
 msgstr "Konto %(code)s %(name)s wurde automatisch angelegt."
+
+#. module: account_bill_capture
+msgid "Driving school bills to the training account"
+msgstr "Rechnungen von Fahrschulen auf das Ausbildungskonto"
+
+#. module: account_bill_capture
+msgid "Bills of a driving school (the supplier name contains Fahrschule) are proposed on the training account, whatever the history of the supplier says. The tax stays as read. A missing account is created once."
+msgstr "Rechnungen einer Fahrschule (der Lieferantenname enthält Fahrschule) werden auf das Ausbildungskonto vorbelegt, was auch die Historie des Lieferanten sagt. Die Steuer bleibt wie gelesen. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Training account code"
+msgstr "Kontocode Ausbildung"
+
+#. module: account_bill_capture
+msgid "Training account"
+msgstr "Ausbildungskonto"
+
+#. module: account_bill_capture
+msgid "Driving school bills"
+msgstr "Rechnungen von Fahrschulen"
+
+#. module: account_bill_capture
+msgid "Bills of a driving school go to the training account (training and education of employees)."
+msgstr "Rechnungen einer Fahrschule kommen auf das Ausbildungskonto (Aus- und Fortbildung von Mitarbeitern)."

@@ -41,6 +41,13 @@
                         <label for="bill_motor_club_code"/> <field name="bill_motor_club_code"/>
                     </div>
                 </setting>
+                <setting id="bill_training" string="Driving school bills" company_dependent="1"
+                         help="Bills of a driving school go to the training account (training and education of employees).">
+                    <field name="bill_training"/>
+                    <div class="mt-2" invisible="not bill_training">
+                        <label for="bill_training_code"/> <field name="bill_training_code"/>
+                    </div>
+                </setting>
                 <setting id="bill_supplier_price_update" string="Vendor prices on products" company_dependent="1"
                          help="The price of a bill is entered on the vendor list of the product (all vendors stay).">
                     <field name="bill_supplier_price_update"/>
