@@ -789,3 +789,20 @@ class TestTelecom(BillCase):
             move = self.new_bill(partner=self.partner(name))
             self.read_bill(move, answer(lines=[line("Grundentgelt", 20, 10.0)], total_net=10.0, total_tax=2.0, total_gross=12.0))
         self.assertEqual(Account.search_count([("code", "=", "7380"), ("company_ids", "in", self.company.id)]), 1)
+
+
+@tagged("post_install", "-at_install")
+class TestInterruptedReading(BillCase):
+
+    def test_an_interrupted_reading_leaves_the_bill_queued_without_error(self):
+        from .common import ScriptedBillProvider
+
+        class Interrupted(Exception):
+            interrupted = True
+
+        move = self.new_bill()
+        ScriptedBillProvider.raises = Interrupted("interrupted")
+        result = move._bill_ai_run("invoice_manual", "manual")
+        self.assertEqual(result["state"], "queued")
+        self.assertEqual(move.bill_ai_state, "queued")
+        self.assertFalse(move.bill_ai_error)

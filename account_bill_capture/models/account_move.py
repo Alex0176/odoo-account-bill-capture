@@ -344,6 +344,11 @@ class AccountMove(models.Model):
             try:
                 raw_answer = provider._read_document(prompt_system, prompt_user, files, code, timeout=timeout)
             except Exception as exc:  # noqa: BLE001
+                if getattr(exc, "interrupted", False):
+                    # the service was stopped while the tool worked: not a failure of the bill, read it again later
+                    self.write({"bill_ai_state": "queued", "bill_ai_error": False})
+                    return {"state": "queued", "message": _("The reading was interrupted (the service was restarted); "
+                                                            "it is read again.")}
                 message = self._bill_ai_scrub(str(exc), key)
                 Log.create(dict(log_vals, state="error", error=message[:250], seconds=time.monotonic() - started))
                 if best:

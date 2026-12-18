@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.13.1
+
+### Fixed
+- A reading that is interrupted because the service is stopped or restarted (the tool ends with SIGTERM) no longer stores a failure on the bill: it stays queued and is read again. With `ai_translation_consensus` 19.0.1.5.1 the provider is not paused either.
+
 ## 19.0.1.13.0
 
 ### Added
