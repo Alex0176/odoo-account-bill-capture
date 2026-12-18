@@ -1918,3 +1918,79 @@ msgstr "Rechnungen sind Aus- und Fortbildung"
 #. module: account_bill_capture
 msgid "Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), for example a driving instructor without \"Fahrschule\" in the name."
 msgstr "Jede Zeile der Rechnungen dieses Lieferanten wird auf das Ausbildungskonto vorbelegt (Einstellung „Rechnungen von Fahrschulen“), zum Beispiel ein Fahrlehrer ohne „Fahrschule“ im Namen."
+
+#. module: account_bill_capture
+msgid "Advertising to its own accounts"
+msgstr "Werbung auf eigene Konten"
+
+#. module: account_bill_capture
+msgid "Lines about advertising (ads, banners, sponsoring, advertising levy, marketing) are proposed on the advertising account: suppliers from Austria on the domestic one (tax as read), suppliers from abroad on the foreign one (no input tax). A missing account is created once."
+msgstr "Zeilen über Werbung (Anzeigen, Banner, Sponsoring, Werbeabgabe, Marketing) werden auf das Werbekonto vorbelegt: Lieferanten aus Österreich auf das Inlandskonto (Steuer wie gelesen), Lieferanten aus dem Ausland auf das Auslandskonto (keine Vorsteuer). Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Advertising account code, domestic"
+msgstr "Kontocode Werbung Inland"
+
+#. module: account_bill_capture
+msgid "Advertising account code, foreign"
+msgstr "Kontocode Werbung Ausland"
+
+#. module: account_bill_capture
+msgid "Advertising expenses"
+msgstr "Werbeaufwand"
+
+#. module: account_bill_capture
+msgid "Advertising lines go to the advertising account: domestic suppliers with their tax, suppliers from abroad without input tax."
+msgstr "Werbezeilen kommen auf das Werbekonto: inländische Lieferanten mit ihrer Steuer, Lieferanten aus dem Ausland ohne Vorsteuer."
+
+#. module: account_bill_capture
+msgid "Bills are advertising"
+msgstr "Rechnungen sind Werbung"
+
+#. module: account_bill_capture
+msgid "Every line of this supplier's bills is proposed on the advertising account (setting *Advertising expenses*)."
+msgstr "Jede Zeile der Rechnungen dieses Lieferanten wird auf das Werbekonto vorbelegt (Einstellung „Werbeaufwand“)."
+
+#. module: account_bill_capture
+msgid "Advertising account"
+msgstr "Werbekonto"
+
+#. module: account_bill_capture
+msgid "Advertising from abroad with a tax rate above 0: please check, not changed"
+msgstr "Werbung aus dem Ausland mit Steuersatz über 0: bitte prüfen, nicht geändert"
+
+#. module: account_bill_capture
+msgid "Advertising line: the country of the supplier is not known, not booked on the advertising account"
+msgstr "Werbezeile: das Land des Lieferanten ist nicht bekannt, nicht auf das Werbekonto gebucht"
+
+#. module: account_bill_capture
+msgid "Services to their own account"
+msgstr "Dienstleistungen auf eigenes Konto"
+
+#. module: account_bill_capture
+msgid "Lines that are a service (repair, cleaning, calibration, maintenance, installation, consulting, hours ...; no product, not freight) are proposed on the services account instead of the purchase of goods. The other account rules go first. The tax stays as read. A missing account is created once."
+msgstr "Zeilen, die eine Dienstleistung sind (Reparatur, Reinigung, Kalibrierung, Wartung, Installation, Beratung, Stunden ...; ohne Produkt, nicht Fracht), werden auf das Dienstleistungskonto statt auf den Wareneinkauf vorbelegt. Die anderen Kontenregeln gehen vor. Die Steuer bleibt wie gelesen. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Services account code"
+msgstr "Kontocode Dienstleistungen"
+
+#. module: account_bill_capture
+msgid "Services account"
+msgstr "Dienstleistungskonto"
+
+#. module: account_bill_capture
+msgid "Services"
+msgstr "Dienstleistungen"
+
+#. module: account_bill_capture
+msgid "Service lines (repair, cleaning, calibration, maintenance ...) without a product go to the services account instead of the purchase of goods."
+msgstr "Dienstleistungszeilen (Reparatur, Reinigung, Kalibrierung, Wartung ...) ohne Produkt kommen auf das Dienstleistungskonto statt auf den Wareneinkauf."
+
+#. module: account_bill_capture
+msgid "Bills are services"
+msgstr "Rechnungen sind Dienstleistungen"
+
+#. module: account_bill_capture
+msgid "Every line of this supplier's bills without a product is proposed on the services account (setting *Services*)."
+msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt wird auf das Dienstleistungskonto vorbelegt (Einstellung „Dienstleistungen“)."

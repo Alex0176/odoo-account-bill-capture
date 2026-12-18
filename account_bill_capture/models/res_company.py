@@ -63,6 +63,19 @@ class ResCompany(models.Model):
              "cost lines of other bills (shipping, postage; not freight and not lines with a product) are proposed "
              "on the postage account. The tax stays as read. A missing account is created once.")
     bill_shipping_code = fields.Char(string="Postage account code", default="2755")
+    bill_advertising = fields.Boolean(
+        string="Advertising to its own accounts",
+        help="Lines about advertising (ads, banners, sponsoring, advertising levy, marketing) are proposed on the "
+             "advertising account: suppliers from Austria on the domestic one (tax as read), suppliers from abroad on "
+             "the foreign one (no input tax). A missing account is created once.")
+    bill_advertising_code = fields.Char(string="Advertising account code, domestic", default="7660")
+    bill_advertising_code_foreign = fields.Char(string="Advertising account code, foreign", default="7661")
+    bill_services = fields.Boolean(
+        string="Services to their own account",
+        help="Lines that are a service (repair, cleaning, calibration, maintenance, installation, consulting, hours ...; "
+             "no product, not freight) are proposed on the services account instead of the purchase of goods. The "
+             "other account rules go first. The tax stays as read. A missing account is created once.")
+    bill_services_code = fields.Char(string="Services account code", default="5910")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

@@ -6,9 +6,9 @@ from ..engine import hospitality
 from .common import BillCase, answer
 
 
-def line(text, rate=10, price=50.0):
+def line(text, rate=10, price=50.0, art="dienstleistung"):
     return {"description": text, "item_number": None, "quantity": 1, "unit": None,
-            "unit_price_net": price, "discount_percent": 0, "tax_rate": rate, "art": "dienstleistung"}
+            "unit_price_net": price, "discount_percent": 0, "tax_rate": rate, "art": art}
 
 
 @tagged("post_install", "-at_install")
@@ -527,3 +527,138 @@ class TestTrainingLines(BillCase):
         flagged = self.new_bill(partner=partner)
         self.read_bill(flagged, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
         self.assertEqual(flagged.invoice_line_ids.account_id.code, "7770")
+
+
+@tagged("post_install", "-at_install")
+class TestAdvertising(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_advertising = True
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+        self.tax20 = tax
+
+    def supplier_of(self, name, country, vat):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False,
+                                        "country_id": self.env.ref("base.%s" % country).id, "vat": vat})
+
+    def test_texts(self):
+        for text in ('Verkehrsmalbuch "Ich im Straßenverkehr" - 1/4 S(eite)', "5 % Werbeabgabe", "Inserat", "Banner Startseite",
+                     "Sponsoring 2027", "Marketing Paket", "Advertising", "1/2 Seite", "1/1 S.", "5 % WerbeAb", "Werbeagentur"):
+            self.assertTrue(hospitality.is_advertising_text(text), text)
+        for text in ("1/2 Softdrink gesp.", "3 % Skonto", "Schraube M6", "1/2 Std Arbeit", "Büromaterial"):
+            self.assertFalse(hospitality.is_advertising_text(text), text)
+
+    def test_domestic_publisher_bill_with_discount_line_unchanged_total(self):
+        ad = self.named_account("7660", "Werbeaufwand")
+        ad.tax_ids = self.tax20
+        other = self.expense_account("7890")
+        partner = self.supplier_of("IPA Verlagsgesellschaft mbH", "at", "ATU28870200")
+        self.post_history(partner, "alt", account=other)
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(
+            lines=[line('Verkehrsmalbuch "Ich im Straßenverkehr" - 1/4 S(eite)', 20, 490.0), line("5 % Werbeabgabe", 20, 24.5),
+                   line("3 % Skonto", 0, -18.52)],
+            total_net=495.98, total_tax=102.9, total_gross=598.88))
+        rows = {l.name: l for l in move.invoice_line_ids}
+        self.assertEqual(rows["5 % Werbeabgabe"].account_id, ad)
+        self.assertEqual(rows['Verkehrsmalbuch "Ich im Straßenverkehr" - 1/4 S(eite)'].account_id, ad)
+        self.assertNotEqual(rows["3 % Skonto"].account_id, ad)
+        self.assertEqual(move.amount_total, 598.88)
+        self.assertEqual(move.amount_tax, 102.9)
+
+    def test_foreign_supplier_without_tax_and_with_tax(self):
+        ad = self.named_account("7661", "Werbeaufwand Ausland (ohne Vst)")
+        ad.tax_ids = self.tax20                         # must not come back on the line
+        partner = self.supplier_of("Ads GmbH", "de", "DE123456789")
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=[line("Banner Startseite", 0, 300.0)], total_net=300.0, total_tax=0.0, total_gross=300.0))
+        row = move.invoice_line_ids
+        self.assertEqual(row.account_id, ad)
+        self.assertFalse(row.tax_ids)
+        self.assertEqual(move.amount_total, 300.0)
+        taxed = self.new_bill(partner=partner)
+        self.read_bill(taxed, answer(lines=[line("Banner Startseite", 20, 300.0)], total_net=300.0, total_tax=60.0, total_gross=360.0))
+        self.assertIn("abroad", taxed.invoice_line_ids.bill_ai_hint)         # not changed, a hint says so
+        self.assertEqual(taxed.amount_total, 360.0)
+
+    def test_unknown_country_off_by_default_flag_and_created(self):
+        partner = self.partner_ctx.create({"name": "Unbekannt GmbH", "is_company": True, "supplier_rank": 1, "company_id": False})
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=[line("Inserat", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertIn("country", move.invoice_line_ids.bill_ai_hint)
+        domestic = self.supplier_of("Zeitung GmbH", "at", "ATU11111111")
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "7660"), ("company_ids", "in", self.company.id)]).unlink()
+        flagged = self.new_bill(partner=domestic)
+        domestic.bill_advertising_supplier = True
+        self.read_bill(flagged, answer(lines=[line("Leistung", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        made = flagged.invoice_line_ids.account_id
+        self.assertEqual(made.code, "7660")
+        self.assertEqual(flagged.amount_total, 120.0)
+        self.assertEqual(Account.search_count([("code", "=", "7660"), ("company_ids", "in", self.company.id)]), 1)
+        self.company.bill_advertising = False
+        other = self.supplier_of("Andere Zeitung GmbH", "at", "ATU22222222")
+        off = self.new_bill(partner=other)
+        self.read_bill(off, answer(lines=[line("Inserat", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertNotEqual(off.invoice_line_ids.account_id.code, "7660")
+
+
+@tagged("post_install", "-at_install")
+class TestServices(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_services = True
+        tax = self.tax(20)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 20),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+
+    def test_texts(self):
+        for text in ("Reparatur Messgerät", "Repar. Kabel", "Reinigung", "Kalibrierung 2026", "Kalibr.-Schein", "Dokumentation",
+                     "Wartung Server", "Montage vor Ort", "Beratung", "Arbeitsstunden", "Stundensatz", "Übersetzung", "Gutachten"):
+            self.assertTrue(hospitality.is_service_text(text), text)
+        for text in ("Schraube M6", "Frachtkosten", "Transport Reparatur", "Abendessen", "Versand Montage"):
+            self.assertFalse(hospitality.is_service_text(text), text)
+
+    def test_service_lines_go_to_services_goods_stay_amount_unchanged(self):
+        self.named_account("5910", "Fremdleistungen")
+        goods = self.expense_account("5010")
+        partner = self.partner_ctx.create({"name": "Technik GmbH", "is_company": True, "supplier_rank": 1, "company_id": False})
+        self.post_history(partner, "alt", account=goods)
+        lines = [line("Reparatur Messgerät", 20, 100.0), line("Reinigung", 20, 50.0), line("Kalibrierung 2026", 20, 80.0),
+                 line("Dokumentation", 20, 20.0), line("Schraube M6", 20, 10.0, art="ware")]
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=lines, total_net=260.0, total_tax=52.0, total_gross=312.0))
+        codes = {l.name: l.account_id.code for l in move.invoice_line_ids}
+        for text in ("Reparatur Messgerät", "Reinigung", "Kalibrierung 2026", "Dokumentation"):
+            self.assertEqual(codes[text], "5910", text)
+        self.assertNotEqual(codes["Schraube M6"], "5910")
+        self.assertEqual(move.amount_total, 312.0)
+        self.assertEqual(move.amount_tax, 52.0)
+
+    def test_other_rules_first_ai_kind_transport_off_flag_and_created(self):
+        partner = self.partner_ctx.create({"name": "Technik GmbH", "is_company": True, "supplier_rank": 1, "company_id": False})
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "5910"), ("company_ids", "in", self.company.id)]).unlink()
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=[line("Leistung nach Aufwand", 20, 100.0), line("Transport Paletten", 20, 40.0)],
+                                    total_net=140.0, total_tax=28.0, total_gross=168.0))
+        codes = {l.name: l.account_id.code for l in move.invoice_line_ids}
+        self.assertEqual(codes["Leistung nach Aufwand"], "5910")                   # AI kind "dienstleistung"
+        self.assertNotEqual(codes["Transport Paletten"], "5910")                   # transport is not a service
+        made = Account.search([("code", "=", "5910"), ("company_ids", "in", self.company.id)])
+        self.assertEqual((len(made), made.account_type), (1, "expense_direct_cost"))
+        # a driving school bill stays with the training rule
+        self.company.bill_training = True
+        self.named_account("7770", "Aus- und Fortbildung")
+        school = self.partner_ctx.create({"name": "Fahrschule Muster", "is_company": True, "supplier_rank": 1, "company_id": False})
+        bill = self.new_bill(partner=school)
+        self.read_bill(bill, answer(lines=[line("Schulung Fahrstunden", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertEqual(bill.invoice_line_ids.account_id.code, "7770")
+        self.company.bill_services = False
+        off = self.new_bill(partner=partner)
+        self.read_bill(off, answer(lines=[line("Reparatur", 20, 100.0)], total_net=100.0, total_tax=20.0, total_gross=120.0))
+        self.assertNotEqual(off.invoice_line_ids.account_id.code, "5910")

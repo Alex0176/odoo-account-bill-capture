@@ -6,6 +6,12 @@ from odoo import fields, models
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
+    bill_advertising_supplier = fields.Boolean(
+        string="Bills are advertising", company_dependent=True,
+        help="Every line of this supplier's bills is proposed on the advertising account (setting *Advertising expenses*).")
+    bill_services_supplier = fields.Boolean(
+        string="Bills are services", company_dependent=True,
+        help="Every line of this supplier's bills without a product is proposed on the services account (setting *Services*).")
     bill_training_supplier = fields.Boolean(
         string="Bills are training (education)", company_dependent=True,
         help="Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), "

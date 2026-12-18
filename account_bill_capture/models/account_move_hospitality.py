@@ -11,6 +11,8 @@ _logger = logging.getLogger(__name__)
 
 # the name of an existing account must fit the purpose, else the rule does not book on it
 FITS = {
+    "services": r"fremdleist|dienstleist|bezogene leist|services",
+    "advertising": r"werb|advertis|marketing",
     "hospitality": r"bewirt|hospitality|entertain",
     "accommodation": r"n[aä]chtig|[uü]bernacht|tagesgeld|tages-|accommodation|overnight|per diem|lodging",
     "motor_club": r"pkw|kfz|fahrzeug|vehicle|\bcar\b|motor",
@@ -21,6 +23,8 @@ FITS = {
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
 MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
 SHIPPING_NAME = "Postgebühren, Versandkosten"
+ADVERTISING_NAMES = {"domestic": "Werbeaufwand", "foreign": "Werbeaufwand Ausland (ohne Vst)"}
+SERVICES_NAME = "Fremdleistungen"
 TRAINING_NAME = "Aus- und Fortbildung"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
@@ -96,6 +100,61 @@ class AccountMoveHospitality(models.Model):
     def _bill_ai_take_rule_notes(self):
         return self.env.cr.__dict__.pop("bill_ai_rule_notes", [])
 
+    def _bill_ai_services_account(self, line_data, partner, product):
+        """Services account for a line without a product that is a service (text or AI kind) or belongs to a
+        supplier flagged *Bills are services*; freight and shipping are not services. Last in line: the other
+        rules go first."""
+        company = self.company_id
+        code = (company.bill_services_code or "").strip()
+        if not (company.bill_services and code) or product:
+            return self.env["account.account"]
+        text = line_data.get("description")
+        flagged = bool(partner and partner.commercial_partner_id.bill_services_supplier)
+        service = hospitality.is_service_text(text) or (
+            line_data.get("art") == "dienstleistung" and not hospitality.is_not_service_text(text))
+        if not (flagged or service):
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(code, SERVICES_NAME, 0, "services", account_type="expense_direct_cost")
+
+    def _bill_ai_supplier_origin(self, partner):
+        """``"domestic"`` for a supplier from Austria (country or ATU number), ``"foreign"`` for another country,
+        ``""`` when nothing is known."""
+        if not partner:
+            return ""
+        vat = (partner.vat or "").strip().upper()
+        country = partner.country_id.code
+        if country == "AT" or (not country and vat.startswith("ATU")):
+            return "domestic"
+        if country or vat:
+            return "foreign"
+        return ""
+
+    def _bill_ai_advertising_account(self, line_data, partner):
+        """Advertising account: domestic suppliers (tax as read) or foreign ones (without input tax). A foreign
+        line with a tax rate above 0 is not changed: a hint says so."""
+        company = self.company_id
+        if not company.bill_advertising or not partner:
+            return self.env["account.account"]
+        by_flag = partner.commercial_partner_id.bill_advertising_supplier
+        if not (by_flag or hospitality.is_advertising_text(line_data.get("description"))):
+            return self.env["account.account"]
+        origin = self._bill_ai_supplier_origin(partner)
+        rate = line_data.get("tax_rate")
+        if origin == "domestic":
+            code, kind = company.bill_advertising_code, "domestic"
+        elif origin == "foreign":
+            if rate and abs(rate) > 0.001:
+                self._bill_ai_note_rule(_("Advertising from abroad with a tax rate above 0: please check, not changed"))
+                return self.env["account.account"]
+            code, kind = company.bill_advertising_code_foreign, "foreign"
+        else:
+            self._bill_ai_note_rule(_("Advertising line: the country of the supplier is not known, not booked on the advertising account"))
+            return self.env["account.account"]
+        code = (code or "").strip()
+        if not code:
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(code, ADVERTISING_NAMES[kind], 20 if kind == "domestic" else 0, "advertising")
+
     def _bill_ai_local_tax_line(self, line_data):
         """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account
         and the line stays without tax."""
@@ -139,7 +198,7 @@ class AccountMoveHospitality(models.Model):
         digits = self._bill_ai_chart_digits()
         return code.ljust(digits, "0") if digits and len(code) < digits else code
 
-    def _bill_ai_account_by_code(self, code, name, rate, purpose):
+    def _bill_ai_account_by_code(self, code, name, rate, purpose, account_type="expense"):
         """The account of this code in the company: the exact code first, then the code in the length of the
         chart (7651 -> 765100) when only that exists; an archived one is taken back into use; else created
         (in the length of the chart) with the mandatory fields. The default tax only when it is clear."""
@@ -169,7 +228,7 @@ class AccountMoveHospitality(models.Model):
         taxes = self.env["account.tax"]
         if rate:
             taxes, _problem = self._bill_ai_tax_for(rate, taxes)  # the clear one, else none
-        values = {"code": code, "name": name, "account_type": "expense",
+        values = {"code": code, "name": name, "account_type": account_type,
                   "company_ids": [Command.link(company.id)]}
         if taxes:
             values["tax_ids"] = [Command.set(taxes.ids)]

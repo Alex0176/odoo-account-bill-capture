@@ -131,3 +131,32 @@ _TRAIN_LINES = re.compile("|".join(TRAINING_LINES), re.I)
 
 def is_training_text(line_text):
     return bool(_TRAIN_LINES.search(line_text or ""))
+
+
+# advertising: the text of the line (an ad is often only a size like "1/4 Seite")
+ADVERTISING = (r"\bwerb", r"inserat",
+               r"\beinschaltung", r"\bbanner\b", r"plakat", r"sponsoring", r"marketing", r"advertising",
+               r"\b\d+\s*/\s*\d+\s*s(eite|\(eite\)|\.)?(?![a-z\u00e4\u00f6\u00fc])")
+_ADV = re.compile("|".join(ADVERTISING), re.I)
+
+
+def is_advertising_text(line_text):
+    return bool(_ADV.search(line_text or ""))
+
+
+# services (no product, no other rule): the stems also catch abbreviations like "Repar." or "Kalibr."
+SERVICE = (r"\brepar", r"\breinig", r"\bkalibr", r"dokumentation", r"\bwartung", r"instandhalt", r"pr[uü]fung", r"pr[uü]fbericht",
+           r"\bmontage", r"\binstallation", r"\bberatung", r"\bschulung", r"arbeitszeit", r"arbeitsstunde", r"stundensatz",
+           r"\bservice\b", r"\beinrichtung", r"programmier", r"[uü]bersetz", r"gutachten", r"entsorg")
+NOT_SERVICE = (r"fracht", r"transport", r"versand", r"porto")
+_SERVICE = re.compile("|".join(SERVICE), re.I)
+_NOT_SERVICE = re.compile("|".join(NOT_SERVICE), re.I)
+
+
+def is_service_text(line_text):
+    text = line_text or ""
+    return bool(_SERVICE.search(text)) and not _NOT_SERVICE.search(text)
+
+
+def is_not_service_text(line_text):
+    return bool(_NOT_SERVICE.search(line_text or ""))

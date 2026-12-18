@@ -2,6 +2,16 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.11.0
+
+### Added
+- Services: with the setting *Services* (off by default, per company) lines that are a service (Reparatur, Reinigung, Kalibrierung, Dokumentation, Wartung, Instandhaltung, Prüfung, Montage, Installation, Beratung, Schulung, Arbeitsstunden, Service, Einrichtung, Programmierung, Übersetzung, Gutachten, Entsorgung, also as stems like "Repar." or "Kalibr.", or the AI kind "service") go to the services account (code 5910 "Fremdleistungen", changeable, type expense with direct cost) instead of the purchase of goods. Only lines without a product; freight, transport and shipping are not services; every other account rule goes first. Goods lines of the same bill stay. The tax stays as read. Supplier flag *Bills are services*.
+
+## 19.0.1.10.0
+
+### Added
+- Advertising: with the setting *Advertising expenses* (off by default, per company) lines about advertising (Werbung, Werbeaufwand, Werbeabgabe, Werbeschaltung, Inserat, Einschaltung, Banner, Plakat, Sponsoring, Marketing, a page size such as "1/4 Seite") go to the advertising account: suppliers from Austria (country Austria or an ATU number) to the domestic one (code 7660 "Werbeaufwand", the tax stays as read, the advertising levy is part of it), suppliers from abroad to the foreign one (code 7661, no input tax; a foreign line with a tax rate above 0 is not changed and gets a hint). Supplier of unknown country: not booked, a hint says why. Discount lines and other lines stay. Supplier flag *Bills are advertising* books all lines of that supplier. Codes are changeable, the names must fit (advertising, Werbung, Marketing), a missing account is created once.
+
 ## 19.0.1.9.2
 
 ### Added

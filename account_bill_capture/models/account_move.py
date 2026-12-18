@@ -870,8 +870,14 @@ class AccountMove(models.Model):
             accommodation_account = self._bill_ai_accommodation_account(ld)
             training_account = self._bill_ai_training_account(ld, supplier_name, partner, training_bill)
             shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
-            hospitality_account = (motor_club_account or training_account or shipping_account or accommodation_account
+            advertising_account = self._bill_ai_advertising_account(ld, partner)
+            hospitality_account = (motor_club_account or training_account or shipping_account or advertising_account
+                                   or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner, menu_lines))
+            services_account = False
+            if not hospitality_account:  # last in line: every other rule goes first
+                services_account = self._bill_ai_services_account(ld, partner, product)
+                hospitality_account = services_account
             for note in self._bill_ai_take_rule_notes():
                 hints.append(note)
                 warn.append(_("Position \"%(text)s\": %(note)s.", text=ld["description"][:60], note=note))
@@ -884,7 +890,9 @@ class AccountMove(models.Model):
                 hints.append(_("Motor club account") if motor_club_account else
                              _("Training account") if training_account else
                              _("Postage account") if shipping_account else
-                             _("Accommodation account") if accommodation_account else _("Hospitality expense account"))
+                             _("Advertising account") if advertising_account else
+                             _("Accommodation account") if accommodation_account else
+                             _("Services account") if services_account else _("Hospitality expense account"))
                 if hospitality_account.id in self.env.cr.__dict__.get("bill_ai_new_accounts", ()):
                     hints.append(_("Account created automatically: %s", hospitality_account.code))
                     info.append(_("Account %(code)s %(name)s was created automatically.",
