@@ -209,3 +209,48 @@ def is_telecom_text(line_text):
 
 def is_telecom_device(line_text):
     return bool(_TEL_DEVICE.search(line_text or ""))
+
+
+# train and flight tickets ------------------------------------------------------------------------------
+TRAVEL_LINES = (r"fahrkarte", r"einzelfahrt", r"sparschiene", r"standard-?\s*ticket", r"(zug|bahn|flug)-?\s*ticket", r"flugschein",
+                r"\bflug\b", r"\bflüge\b", r"\bzugfahrt", r"\bbahnfahrt", r"[12]\.\s*klasse", r"sitzplatzreservierung",
+                r"platzreservierung", r"\brailjet\b", r"\bnightjet\b", r"\b(oebb|öbb)\b")
+TRAVEL_SUPPLIER = (r"\b(oebb|öbb)\b", r"[oö]sterreichische bundesbahnen", r"westbahn", r"\bvor\b", r"verkehrsverbund", r"wiener linien",
+                   r"austrian airlines", r"lufthansa", r"ryanair", r"eurowings", r"wizz", r"laudamotion", r"flixbus", r"deutsche bahn", r"\bairlines?\b")
+NOT_TRAVEL = (r"\btaxi\b", r"\buber\b", r"\bbolt\b", r"kilometergeld", r"\bkm-?geld\b", r"tankstelle", r"\bpkw\b", r"parkschein", r"parkgeb")
+# places: a place outside Austria makes it a foreign trip, only Austrian places a domestic one
+FOREIGN_PLACES = (r"deutschland", r"germany", r"frankfurt", r"\bfra\b", r"m[uü]nchen", r"muenchen", r"\bmuc\b", r"berlin", r"\bber\b",
+                  r"hamburg", r"k[oö]ln", r"stuttgart", r"d[uü]sseldorf", r"\bdus\b", r"london", r"\blhr\b", r"paris", r"\bcdg\b", r"\brom\b",
+                  r"rome", r"\bfco\b", r"mailand", r"milano", r"madrid", r"barcelona", r"z[uü]rich", r"zurich", r"\bzrh\b", r"genf", r"prag",
+                  r"praha", r"budapest", r"br[uü]ssel", r"amsterdam", r"\bams\b", r"warschau", r"istanbul", r"new york", r"\bjfk\b",
+                  r"schweiz", r"italien", r"frankreich", r"spanien", r"ungarn", r"tschechien", r"slowakei", r"bratislava", r"ljubljana",
+                  r"laibach", r"zagreb", r"agram", r"venedig", r"verona", r"bozen", r"triest", r"salzburg\s*-\s*m[uü]nchen")
+AUSTRIAN_PLACES = (r"\bwien\b", r"vienna", r"\bgraz\b", r"\blinz\b", r"salzburg", r"innsbruck", r"klagenfurt", r"villach", r"spittal",
+                   r"st\.?\s*valentin", r"st\.?\s*p[oö]lten", r"bregenz", r"eisenstadt", r"\bwels\b", r"krems", r"leoben", r"bruck",
+                   r"attnang", r"amstetten", r"\bmelk\b", r"neustadt", r"\bvie\b", r"\bgrz\b", r"\bsuedtirol\b", r"hbf", r"westbahnhof",
+                   r"österreich", r"oesterreich", r"drau", r"millstatt")
+_TRV_LINE = re.compile("|".join(TRAVEL_LINES), re.I)
+_TRV_SUPP = re.compile("|".join(TRAVEL_SUPPLIER), re.I)
+_NOT_TRV = re.compile("|".join(NOT_TRAVEL), re.I)
+_FOREIGN = re.compile("|".join(FOREIGN_PLACES), re.I)
+_AUSTRIAN = re.compile("|".join(AUSTRIAN_PLACES), re.I)
+
+
+def is_travel_text(line_text):
+    text = line_text or ""
+    return bool(_TRV_LINE.search(text)) and not _NOT_TRV.search(text)
+
+
+def is_travel_supplier(supplier_name):
+    name = supplier_name or ""
+    return bool(_TRV_SUPP.search(name)) and not _NOT_TRV.search(name)
+
+
+def trip_place(line_text):
+    """``"foreign"`` when a place outside Austria is named, ``"domestic"`` when only Austrian places are, else ``""``."""
+    text = line_text or ""
+    if _FOREIGN.search(text):
+        return "foreign"
+    if _AUSTRIAN.search(text):
+        return "domestic"
+    return ""

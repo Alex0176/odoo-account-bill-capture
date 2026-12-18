@@ -19,6 +19,9 @@ class ResPartner(models.Model):
     bill_telecom_supplier = fields.Boolean(
         string="Bills are telephone and internet", company_dependent=True,
         help="Every line of this supplier's bills without a product and without a device is proposed on the telephone account (setting *Telephone and internet*).")
+    bill_travel_supplier = fields.Boolean(
+        string="Bills are tickets and trips", company_dependent=True,
+        help="Every line of this supplier's bills without a product is proposed on the travel accounts (setting *Train and flight tickets*).")
     bill_training_supplier = fields.Boolean(
         string="Bills are training (education)", company_dependent=True,
         help="Every line of this supplier's bills is proposed on the training account (setting *Driving school bills*), "

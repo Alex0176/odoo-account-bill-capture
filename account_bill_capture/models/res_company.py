@@ -82,6 +82,13 @@ class ResCompany(models.Model):
              "(basic fee, mobile, roaming, SMS, internet, extensions ...) are proposed on the telephone account. "
              "Devices stay as they are. The tax stays as read. A missing account is created once.")
     bill_telecom_code = fields.Char(string="Telephone account code", default="7380")
+    bill_travel = fields.Boolean(
+        string="Train and flight tickets to their own accounts",
+        help="Lines about train, local transport and flight tickets are proposed on the domestic travel account "
+             "(tax as read) or, for a trip abroad, on the foreign one (no input tax). When it is unclear whether "
+             "the trip is domestic or abroad nothing is booked and a hint is set. Taxi and car trips are not taken.")
+    bill_travel_code = fields.Char(string="Travel account code, domestic", default="7340")
+    bill_travel_code_foreign = fields.Char(string="Travel account code, abroad", default="7341")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

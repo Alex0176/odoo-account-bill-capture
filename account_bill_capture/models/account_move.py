@@ -876,13 +876,18 @@ class AccountMove(models.Model):
             training_account = self._bill_ai_training_account(ld, supplier_name, partner, training_bill)
             shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
             advertising_account = self._bill_ai_advertising_account(ld, partner)
-            vehicle_account = telecom_account = False
+            vehicle_account = telecom_account = travel_account = False
+            travel_kind = ""
             if not (motor_club_account or training_account or shipping_account or advertising_account):
                 vehicle_account = self._bill_ai_vehicle_account(ld, supplier_name, partner, product)
                 if not vehicle_account:
                     telecom_account = self._bill_ai_telecom_account(ld, supplier_name, partner, product)
+                if not (vehicle_account or telecom_account):
+                    travel_kind = self._bill_ai_travel_kind(ld, supplier_name, partner, product)
+                    if travel_kind:
+                        travel_account = self._bill_ai_travel_account(travel_kind)
             hospitality_account = (motor_club_account or training_account or shipping_account or advertising_account
-                                   or vehicle_account or telecom_account
+                                   or vehicle_account or telecom_account or travel_account
                                    or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner, menu_lines))
             services_account = False
@@ -901,6 +906,7 @@ class AccountMove(models.Model):
                 hints.append(_("Motor club account") if motor_club_account else
                              _("Vehicle account") if vehicle_account else
                              _("Telephone account") if telecom_account else
+                             _("Travel account") if travel_account else
                              _("Training account") if training_account else
                              _("Postage account") if shipping_account else
                              _("Advertising account") if advertising_account else
@@ -925,7 +931,8 @@ class AccountMove(models.Model):
                     missing = True
                     hints.append(_("Product missing"))
                     account = account or usual_account
-            if self._bill_ai_local_tax_line(ld) or self._bill_ai_motor_club_line(ld, supplier_name):  # the local tax has no purchase tax, whatever the account proposes
+            if (self._bill_ai_local_tax_line(ld) or self._bill_ai_motor_club_line(ld, supplier_name)
+                    or (travel_account and travel_kind == "foreign")):  # the local tax has no purchase tax, whatever the account proposes
                 taxes, tax_problem = self.env["account.tax"], ""
             if tax_problem:
                 flags["bill_ai_tax_unclear"] = True

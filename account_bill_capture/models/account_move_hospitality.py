@@ -11,6 +11,7 @@ _logger = logging.getLogger(__name__)
 
 # the name of an existing account must fit the purpose, else the rule does not book on it
 FITS = {
+    "travel": r"fahrt|reise|travel",
     "telecom": r"telefon|internet|nachricht|kommunikation|telecom",
     "services": r"fremdleist|dienstleist|bezogene leist|services",
     "advertising": r"werb|advertis|marketing",
@@ -27,6 +28,7 @@ SHIPPING_NAME = "Postgebühren, Versandkosten"
 ADVERTISING_NAMES = {"domestic": "Werbeaufwand", "foreign": "Werbeaufwand Ausland (ohne Vst)"}
 SERVICES_NAME = "Fremdleistungen"
 TELECOM_NAME = "Telefon- und Internetgebühren"
+TRAVEL_NAMES = {"domestic": "Aufwand für Fahrten Inland", "foreign": "Aufwand für Fahrten Ausland"}
 TRAINING_NAME = "Aus- und Fortbildung"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
@@ -149,6 +151,39 @@ class AccountMoveHospitality(models.Model):
         if not (flagged or kind == "yes" or hospitality.is_telecom_text(text)):
             return self.env["account.account"]
         return self._bill_ai_account_by_code(code, TELECOM_NAME, 0, "telecom")
+
+    def _bill_ai_travel_kind(self, line_data, supplier_name, partner, product):
+        """``"domestic"``, ``"foreign"`` or ``""`` for a ticket line (train, local transport, flight). A tax of
+        10 % (or any tax) means a domestic trip; without tax the places of the line decide; unclear: nothing is
+        booked and a hint is set."""
+        company = self.company_id
+        if not (company.bill_travel and (company.bill_travel_code or "").strip()) or product:
+            return ""
+        text = line_data.get("description")
+        if not (hospitality.is_travel_text(text) or self._bill_ai_travel_flagged(partner, supplier_name)):
+            return ""
+        rate = line_data.get("tax_rate")
+        if rate and abs(rate) > 0.001:
+            return "domestic"
+        place = hospitality.trip_place(text)
+        if place:
+            return place
+        self._bill_ai_note_rule(_("Ticket: domestic or abroad is not clear, not booked on the travel accounts"))
+        return ""
+
+    def _bill_ai_travel_flagged(self, partner, supplier_name):
+        return bool((partner and partner.commercial_partner_id.bill_travel_supplier)
+                    or hospitality.is_travel_supplier(supplier_name))
+
+    def _bill_ai_travel_account(self, kind):
+        company = self.company_id
+        if kind == "domestic":
+            code = (company.bill_travel_code or "").strip()
+        else:
+            code = (company.bill_travel_code_foreign or "").strip()
+        if not code:
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(code, TRAVEL_NAMES[kind], 10 if kind == "domestic" else 0, "travel")
 
     def _bill_ai_supplier_origin(self, partner):
         """``"domestic"`` for a supplier from Austria (country or ATU number), ``"foreign"`` for another country,

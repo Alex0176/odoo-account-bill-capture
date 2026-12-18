@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.14.0
+
+### Added
+- Train and flight tickets: with the setting *Train and flight tickets* (off by default, per company) lines about train, local transport and flight tickets (Fahrkarte, Einzelfahrt, Sparschiene, Standard-Ticket, 1./2. Klasse, Flug, Flugticket, Sitzplatzreservierung ... or a supplier such as ÖBB, Westbahn, VOR, Wiener Linien, Austrian, Lufthansa, Ryanair, Eurowings, Wizz, Flixbus) go to the travel accounts: domestic (code 7340, the tax stays as read) or abroad (code 7341, no input tax, total unchanged). A line with a tax is domestic; without tax the places of the line decide (a place outside Austria: abroad, only Austrian places: domestic); when that is unclear nothing is booked and the line gets a hint. Taxi, Uber, kilometre allowance and car trips are not taken. Only lines without a product; after the vehicle and telephone rules, before the services rule. Supplier flag *Bills are tickets and trips*.
+
 ## 19.0.1.13.1
 
 ### Fixed

@@ -806,3 +806,72 @@ class TestInterruptedReading(BillCase):
         self.assertEqual(result["state"], "queued")
         self.assertEqual(move.bill_ai_state, "queued")
         self.assertFalse(move.bill_ai_error)
+
+
+@tagged("post_install", "-at_install")
+class TestTravel(BillCase):
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_travel = True
+        tax = self.tax(10)
+        self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", 10),
+                                        ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+        self.tax10 = tax
+
+    def partner(self, name):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def test_texts_and_places(self):
+        for text in ("Standard-Ticket WIEN > SPITTAL/DRAU-MILL, 2. Klasse", "VOR: Einzelfahrt, Wien Hbf - St. Valentin", "Flug WIEN-FRANKFURT",
+                     "Sparschiene Graz-Wien", "Flugticket VIE-LHR"):
+            self.assertTrue(hospitality.is_travel_text(text), text)
+        for text in ("Taxi Flughafen", "Uber Fahrt", "Kilometergeld", "Abendessen", "Tischreservierung"):
+            self.assertFalse(hospitality.is_travel_text(text), text)
+        self.assertEqual(hospitality.trip_place("Standard-Ticket WIEN > SPITTAL/DRAU-MILL"), "domestic")
+        self.assertEqual(hospitality.trip_place("Flug WIEN-FRANKFURT"), "foreign")
+        self.assertEqual(hospitality.trip_place("Flugticket"), "")
+        for name in ("ÖBB-Personenverkehr AG", "Westbahn Management GmbH", "Wiener Linien", "Austrian Airlines AG", "Ryanair DAC"):
+            self.assertTrue(hospitality.is_travel_supplier(name), name)
+        self.assertFalse(hospitality.is_travel_supplier("Taxi Wien"))
+
+    def test_train_domestic_keeps_tax_flight_abroad_has_none_total_unchanged(self):
+        domestic = self.named_account("7340", "Aufwand für Fahrten Inland")
+        foreign = self.named_account("7341", "Aufwand für Fahrten Ausland")
+        domestic.tax_ids = self.tax10
+        foreign.tax_ids = self.tax10                     # must not come back on the abroad line
+        partner = self.partner("ÖBB-Personenverkehr AG")
+        self.post_history(partner, "alt", account=self.expense_account("5010"))
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(
+            lines=[line("Standard-Ticket WIEN > SPITTAL/DRAU-MILL, 2. Klasse", 10, 69.75), line("VOR: Einzelfahrt, Wien Hbf - St. Valentin", 10, 29.84)],
+            total_net=99.59, total_tax=9.96, total_gross=109.55))
+        for row in move.invoice_line_ids:
+            self.assertEqual(row.account_id, domestic)
+            self.assertEqual(row.tax_ids, self.tax10)
+        self.assertEqual(move.amount_total, 109.55)
+        air = self.new_bill(partner=self.partner("Austrian Airlines AG"))
+        self.read_bill(air, answer(lines=[line("Flug WIEN-FRANKFURT", 0, 180.0)], total_net=180.0, total_tax=0.0, total_gross=180.0))
+        row = air.invoice_line_ids
+        self.assertEqual(row.account_id, foreign)
+        self.assertFalse(row.tax_ids)
+        self.assertEqual(air.amount_total, 180.0)
+
+    def test_unclear_taxi_off_flag_and_created(self):
+        partner = self.partner("Reisebüro X")
+        unclear = self.new_bill(partner=partner)
+        self.read_bill(unclear, answer(lines=[line("Flugticket", 0, 100.0)], total_net=100.0, total_tax=0.0, total_gross=100.0))
+        self.assertIn("abroad", unclear.invoice_line_ids.bill_ai_hint)
+        taxi = self.new_bill(partner=self.partner("Taxi Wien"))
+        self.read_bill(taxi, answer(lines=[line("Taxi Fahrkarte Flughafen", 10, 30.0)], total_net=30.0, total_tax=3.0, total_gross=33.0))
+        self.assertNotIn(taxi.invoice_line_ids.account_id.code, ("7340", "7341"))
+        Account = self.env["account.account"]
+        Account.search([("code", "in", ("7340", "7341")), ("company_ids", "in", self.company.id)]).unlink()
+        for _i in range(2):
+            m = self.new_bill(partner=self.partner("Westbahn Management GmbH"))
+            self.read_bill(m, answer(lines=[line("Einzelfahrt Wien - Salzburg", 10, 30.0)], total_net=30.0, total_tax=3.0, total_gross=33.0))
+        self.assertEqual(Account.search_count([("code", "=", "7340"), ("company_ids", "in", self.company.id)]), 1)
+        self.company.bill_travel = False
+        off = self.new_bill(partner=self.partner("ÖBB-Personenverkehr AG"))
+        self.read_bill(off, answer(lines=[line("Einzelfahrt Wien - Graz", 10, 30.0)], total_net=30.0, total_tax=3.0, total_gross=33.0))
+        self.assertNotEqual(off.invoice_line_ids.account_id.code, "7340")

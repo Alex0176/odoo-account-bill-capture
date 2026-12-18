@@ -2042,3 +2042,43 @@ msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt und ohne Gerä
 #. module: account_bill_capture
 msgid "Supplier name looks like a telephone provider but is ambiguous: not booked on telephone"
 msgstr "Lieferantenname sieht nach Telefonanbieter aus, ist aber mehrdeutig: nicht auf Telefon gebucht"
+
+#. module: account_bill_capture
+msgid "Train and flight tickets to their own accounts"
+msgstr "Bahn- und Flugtickets auf eigene Konten"
+
+#. module: account_bill_capture
+msgid "Lines about train, local transport and flight tickets are proposed on the domestic travel account (tax as read) or, for a trip abroad, on the foreign one (no input tax). When it is unclear whether the trip is domestic or abroad nothing is booked and a hint is set. Taxi and car trips are not taken."
+msgstr "Zeilen über Bahn-, Nahverkehrs- und Flugtickets werden auf das Reisekonto Inland (Steuer wie gelesen) oder bei einer Reise ins Ausland auf das Auslandskonto (keine Vorsteuer) vorbelegt. Ist unklar, ob die Reise im Inland oder Ausland ist, wird nichts gebucht und ein Hinweis gesetzt. Taxi und Autofahrten werden nicht genommen."
+
+#. module: account_bill_capture
+msgid "Travel account code, domestic"
+msgstr "Kontocode Reise Inland"
+
+#. module: account_bill_capture
+msgid "Travel account code, abroad"
+msgstr "Kontocode Reise Ausland"
+
+#. module: account_bill_capture
+msgid "Travel account"
+msgstr "Reisekonto"
+
+#. module: account_bill_capture
+msgid "Train and flight tickets"
+msgstr "Bahn- und Flugtickets"
+
+#. module: account_bill_capture
+msgid "Train, local transport and flight tickets go to the travel accounts: domestic with their tax, abroad without input tax."
+msgstr "Bahn-, Nahverkehrs- und Flugtickets kommen auf die Reisekonten: Inland mit ihrer Steuer, Ausland ohne Vorsteuer."
+
+#. module: account_bill_capture
+msgid "Bills are tickets and trips"
+msgstr "Rechnungen sind Tickets und Reisen"
+
+#. module: account_bill_capture
+msgid "Every line of this supplier's bills without a product is proposed on the travel accounts (setting *Train and flight tickets*)."
+msgstr "Jede Zeile der Rechnungen dieses Lieferanten ohne Produkt wird auf die Reisekonten vorbelegt (Einstellung „Bahn- und Flugtickets“)."
+
+#. module: account_bill_capture
+msgid "Ticket: domestic or abroad is not clear, not booked on the travel accounts"
+msgstr "Ticket: Inland oder Ausland ist nicht klar, nicht auf die Reisekonten gebucht"
