@@ -409,3 +409,81 @@ class TestLongCodes(BillCase):
         made = rows["Übernachtung"].account_id
         self.assertEqual(made.code, "736000")                                    # 7360 missing -> created as 736000
         self.assertEqual(Account.search_count([("code", "=", "736000"), ("company_ids", "in", self.company.id)]), 1)
+
+
+@tagged("post_install", "-at_install")
+class TestGastronomy(BillCase):
+
+    LINES = [("1/2 Softdrink gesp.", 20, 5.0), ("0,5 Radler", 20, 5.0), ("250g Sirl. Butt", 10, 25.0), ("Potatoes/Fries", 10, 5.0),
+             ("Sauce", 10, 3.0), ("Chicken cheese Sandwich", 10, 17.0), ("0,3 Cola", 20, 3.0), ("Espresso", 20, 2.0),
+             ("Grappa Barrique", 20, 4.5)]
+
+    def setUp(self):
+        super().setUp()
+        self.company.bill_hospitality = True
+        for rate in (20, 10):                         # one clear purchase tax per rate (the chart has several)
+            tax = self.tax(rate)
+            self.env["account.tax"].search([("type_tax_use", "=", "purchase"), ("amount", "=", rate),
+                                            ("company_id", "=", self.company.id), ("id", "!=", tax.id)]).active = False
+
+    def partner(self, name):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def test_supplier_names(self):
+        for name in ("Clock Tower - Panhead Gastronomie GmbH", "Café Central", "Cafe Muster", "Pub Muster", "Muster Bar",
+                     "Bistro am Eck", "Pizzeria Roma", "Heuriger Huber", "Brauhaus Muster", "Kantine Muster GmbH", "Gastro Huber"):
+            self.assertEqual(hospitality.gastro_supplier(name), "yes", name)
+        for name in ("Hotel Restaurant Muster", "Bank Austria", "Barbara Muster GmbH", "Muster Barock Handel", "Muster-Strom GmbH",
+                     "Hotel Erlebnis-Post - Paier & Nothegger GmbH"):
+            self.assertNotEqual(hospitality.gastro_supplier(name), "yes", name)
+
+    def test_menu_words(self):
+        for text, _rate, _net in self.LINES[:2] + self.LINES[3:]:
+            self.assertTrue(hospitality.is_menu_text(text) or text in ("Sauce",), text)
+        self.assertFalse(hospitality.is_menu_text("Schraube M6"))
+
+    def test_clock_tower_bill_goes_to_hospitality_accounts_with_totals_unchanged(self):
+        net = sum(n for _t, _r, n in self.LINES)
+        tax = sum(n * r / 100 for _t, r, n in self.LINES)
+        move = self.new_bill(partner=self.partner("Clock Tower - Panhead Gastronomie GmbH"))
+        self.read_bill(move, answer(lines=[line(t, r, n) for t, r, n in self.LINES], total_net=net,
+                                    total_tax=round(tax, 2), total_gross=round(net + tax, 2)))
+        by_text = {l.name: l for l in move.invoice_line_ids}
+        for text, rate, _net in self.LINES:
+            self.assertEqual(by_text[text].account_id.code, "7650" if rate == 20 else "7651", text)
+        self.assertAlmostEqual(move.amount_total, round(net + tax, 2), places=2)
+        self.assertAlmostEqual(move.amount_tax, round(tax, 2), places=2)
+
+    def test_menu_lines_alone_need_several_lines(self):
+        one = self.new_bill(partner=self.supplier)
+        self.read_bill(one, answer(lines=[line("Espresso", 20, 3.0), line("Schraube M6", 20, 5.0)],
+                                   total_net=8.0, total_tax=1.6, total_gross=9.6))
+        self.assertNotIn("7650", one.invoice_line_ids.mapped("account_id.code"))
+        several = self.new_bill(partner=self.supplier)
+        self.read_bill(several, answer(lines=[line("Espresso", 20, 3.0), line("Radler", 20, 4.0), line("Schraube M6", 20, 5.0)],
+                                       total_net=12.0, total_tax=2.4, total_gross=14.4))
+        codes = {l.name: l.account_id.code for l in several.invoice_line_ids}
+        self.assertEqual((codes["Espresso"], codes["Radler"]), ("7650", "7650"))
+        self.assertNotEqual(codes["Schraube M6"], "7650")
+
+
+@tagged("post_install", "-at_install")
+class TestChartDigitsSafety(BillCase):
+
+    def test_exact_code_first_and_only_expense_accounts_count(self):
+        move = self.new_bill(partner=self.supplier)
+        self.env.cr.bill_ai_chart_digits = {}
+        self.assertEqual(move._bill_ai_chart_digits(), 4)
+        for i in range(12):                      # many 6 digit customer accounts must not change the length
+            self.env["account.account"].create({
+                "name": "Customer %s" % i, "code": "21%04d" % i, "account_type": "asset_receivable",
+                "company_ids": [(6, 0, self.company.ids)]})
+        self.env.cr.bill_ai_chart_digits = {}
+        self.assertEqual(move._bill_ai_chart_digits(), 4)
+        self.company.bill_hospitality = True
+        self.tax(10)
+        exact = self.named_account("7651", "Bewirtungsaufwand 10%")
+        self.env.cr.bill_ai_chart_digits = {self.company.id: 6}              # a 6 digit chart, but the exact code exists
+        self.assertEqual(move._bill_ai_account_by_code("7651", "x", 10, "hospitality"), exact)
+        long_only = self.named_account("765200", "Bewirtungsaufwand ohne Steuer")
+        self.assertEqual(move._bill_ai_account_by_code("7652", "x", 0, "hospitality"), long_only)   # long variant exists

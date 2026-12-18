@@ -10,3 +10,4 @@ from . import test_controller
 from . import test_concurrency
 from . import test_recurring
 from . import test_hospitality
+from . import test_view_state

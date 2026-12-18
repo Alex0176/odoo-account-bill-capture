@@ -28,14 +28,16 @@ NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (1
 class AccountMoveHospitality(models.Model):
     _inherit = "account.move"
 
-    def _bill_ai_hospitality_account(self, line_data, partner):
+    def _bill_ai_hospitality_account(self, line_data, partner, menu_lines=0):
         """The hospitality expense account for a meal or drinks line (20 % or 10 % tax), else empty.
         Looked up by code in the company, created once when it is missing."""
         Account = self.env["account.account"]
         company = self.company_id
         if not company.bill_hospitality:
             return Account
-        if not hospitality.is_hospitality(line_data.get("description"), partner.name if partner else ""):
+        text = line_data.get("description")
+        if not (hospitality.is_hospitality(text, partner.name if partner else "")
+                or (menu_lines >= 2 and hospitality.is_menu_text(text))):
             return Account
         rate = line_data.get("tax_rate")
         if rate is None or abs(rate - round(rate)) > 0.001 or int(round(rate)) not in NAMES:
@@ -120,7 +122,7 @@ class AccountMoveHospitality(models.Model):
         if company.id not in cache:
             self.env.cr.execute(
                 "SELECT length(code_store ->> %s), count(*) FROM account_account WHERE code_store ? %s "
-                "GROUP BY 1 ORDER BY 2 DESC LIMIT 1", [str(company.id), str(company.id)])
+                "AND account_type LIKE 'expense%%' GROUP BY 1 ORDER BY 2 DESC LIMIT 1", [str(company.id), str(company.id)])
             row = self.env.cr.fetchone()
             cache[company.id] = row[0] if row and row[1] >= 10 else 0
         return cache[company.id]
@@ -133,13 +135,22 @@ class AccountMoveHospitality(models.Model):
         return code.ljust(digits, "0") if digits and len(code) < digits else code
 
     def _bill_ai_account_by_code(self, code, name, rate, purpose):
-        """The account of this code in the company: found (an archived one is taken back into use), else
-        created once with the mandatory fields. The default tax only when it is clear."""
+        """The account of this code in the company: the exact code first, then the code in the length of the
+        chart (7651 -> 765100) when only that exists; an archived one is taken back into use; else created
+        (in the length of the chart) with the mandatory fields. The default tax only when it is clear."""
         company = self.company_id
-        code = self._bill_ai_full_code(code)
+        code = (code or "").strip()
+        full = self._bill_ai_full_code(code)
         Account = self.env["account.account"].sudo().with_company(company).with_context(active_test=False)
+        account = Account.browse()
+        for candidate in dict.fromkeys([code, full]):
+            account = Account.search([("code", "=", candidate), ("company_ids", "in", company.id)], limit=1)
+            if account:
+                code = candidate
+                break
+        else:
+            code = full
         domain = [("code", "=", code), ("company_ids", "in", company.id)]
-        account = Account.search(domain, limit=1)
         if account and not self._bill_ai_name_fits(account, purpose):
             # a foreign account under this code: never book on it, tell the user
             self.env.cr.__dict__.setdefault("bill_ai_wrong_accounts", []).append((code, account.name or ""))

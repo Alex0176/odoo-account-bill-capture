@@ -11,8 +11,17 @@ HOSPITALITY = (
 # lines that are not hospitality even when the bill comes from a restaurant or hotel
 EXCLUDED = (r"[uü]bernachtung", r"n[aä]chtigung", r"ortstaxe", r"nächtigungsabgabe", r"tourismus", r"zimmer\b",
             r"\blogis\b", r"\bnacht\b", r"\bparken\b", r"parkgeb[uü]hr")
-# the name of the supplier alone is enough only for these
-SUPPLIER = (r"restaurant", r"gasthaus", r"gasthof", r"wirtshaus", r"gastst[aä]tte")
+# the name of the supplier alone is enough only for these (catering businesses)
+SUPPLIER = (r"restaurant", r"gasthaus", r"gasthof", r"wirtshaus", r"gastst[aä]tte", r"gastronomie", r"\bgastro\b",
+            r"\bpub\b", r"\bbar\b", r"caf[eé]", r"bistro", r"imbiss", r"heuriger", r"brauhaus", r"pizzeria",
+            r"buschenschank", r"kantine", r"catering", r"konditorei", r"eissalon", r"ausschank")
+# a name that looks like a catering business and like something else: no rule
+SUPPLIER_DOUBT = (r"\bhotel\b", r"\bbank\b", r"versicherung", r"apotheke", r"immobilien", r"energie", r"\bpension\b",
+                  r"tankstelle", r"autohaus", r"\bmarkt\b", r"handel")
+# menu and drink words: only counted when several lines of the bill read like that (or the supplier is a caterer)
+MENU = (r"radler", r"\bcola\b", r"softdrink", r"\blimo", r"spritzer", r"espresso", r"kaffee", r"cappuccino", r"\bbier\b",
+        r"\bwein\b", r"grappa", r"schnaps", r"sandwich", r"burger", r"pommes", r"\bfries\b", r"schnitzel", r"steak",
+        r"\bsirl", r"salat", r"suppe", r"pizza", r"potatoes", r"\bsauce\b", r"\bsoda\b", r"mineral", r"\bsaft\b")
 
 # accommodation (a line about the local tax is not accommodation)
 ACCOMMODATION = (r"[uü]bernachtung", r"n[aä]chtigung", r"beherbergung", r"zimmer\b", r"\blogis\b")
@@ -21,6 +30,8 @@ NOT_ACCOMMODATION = (r"ortstaxe", r"tourismus", r"n[aä]chtigungsabgabe", r"abga
 _HOSP = re.compile("|".join(HOSPITALITY), re.I)
 _EXCL = re.compile("|".join(EXCLUDED), re.I)
 _SUPP = re.compile("|".join(SUPPLIER), re.I)
+_SUPP_DOUBT = re.compile("|".join(SUPPLIER_DOUBT), re.I)
+_MENU = re.compile("|".join(MENU), re.I)
 
 
 def is_hospitality(line_text, supplier_name=""):
@@ -28,7 +39,20 @@ def is_hospitality(line_text, supplier_name=""):
     text = line_text or ""
     if _EXCL.search(text):
         return False
-    return bool(_HOSP.search(text) or _SUPP.search(supplier_name or ""))
+    return bool(_HOSP.search(text) or gastro_supplier(supplier_name) == "yes")
+
+
+def gastro_supplier(supplier_name):
+    """``"yes"`` for a restaurant, café, pub ...; ``"doubt"`` when the name also looks like a hotel, bank ...; else ``""``."""
+    name = supplier_name or ""
+    if not _SUPP.search(name):
+        return ""
+    return "doubt" if _SUPP_DOUBT.search(name) else "yes"
+
+
+def is_menu_text(line_text):
+    """A line that reads like a menu or a drink."""
+    return bool(_MENU.search(line_text or ""))
 
 
 _ACC = re.compile("|".join(ACCOMMODATION), re.I)

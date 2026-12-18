@@ -19,6 +19,7 @@ from odoo.tools import config
 from .account_journal import PAYMENT_JOURNALS, RECEIPT_TYPES
 
 from ..engine import files as file_engine
+from ..engine import hospitality as hospitality_engine
 from ..engine import matching, prompts, schema
 from .account_bill_capture_log import RAW_LIMIT
 
@@ -849,6 +850,7 @@ class AccountMove(models.Model):
             for h in history:
                 counts[h["account"].id] = counts.get(h["account"].id, 0) + 1
             usual_account = self.env["account.account"].browse(max(counts, key=counts.get))
+        menu_lines = sum(1 for l in data["lines"] if hospitality_engine.is_menu_text(l.get("description")))
         for ld in data["lines"]:
             hist = None
             best, score, _amb = matching.best_match(
@@ -868,7 +870,7 @@ class AccountMove(models.Model):
             training_account = self._bill_ai_training_account(ld, supplier_name)
             shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
             hospitality_account = (motor_club_account or training_account or shipping_account or accommodation_account
-                                   or self._bill_ai_hospitality_account(ld, partner))
+                                   or self._bill_ai_hospitality_account(ld, partner, menu_lines))
             for note in self._bill_ai_take_rule_notes():
                 hints.append(note)
                 warn.append(_("Position \"%(text)s\": %(note)s.", text=ld["description"][:60], note=note))

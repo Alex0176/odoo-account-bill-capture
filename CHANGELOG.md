@@ -2,6 +2,17 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.9.1
+
+### Fixed
+- Hospitality rule: restaurants are recognised by more supplier names (Gastronomie, Gastro, Pub, Bar, Café, Bistro, Imbiss, Heuriger, Brauhaus, Pizzeria, Buschenschank, Kantine, Konditorei, Eissalon, Ausschank, Catering). A name that also looks like a hotel, bank, pharmacy ... is not taken. For a recognised supplier all lines with 10 % or 20 % go to the hospitality accounts. Menu and drink words (Radler, Cola, Espresso, Kaffee, Bier, Wein, Schnitzel, Burger, Pommes, Sauce ...) count too, but only when at least two lines of the bill read like that.
+- Account codes in charts with longer codes: the exact code is searched first, the long variant (7651 -> 765100) only when the exact code does not exist; the length of the chart is measured from expense accounts only (customer and vendor accounts do not count).
+
+## 19.0.1.9.0
+
+### Added
+- The preview of the document next to a bill remembers rotation and zoom per document: a receipt turned and enlarged once opens readable every time (the viewer used to show it small and lying on its side). The setting is stored on the attachment, so everybody who opens the bill sees the same view. Only documents of accounting entries are remembered.
+
 ## 19.0.1.8.1
 
 ### Fixed
