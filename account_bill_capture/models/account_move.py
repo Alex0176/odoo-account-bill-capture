@@ -866,8 +866,12 @@ class AccountMove(models.Model):
             motor_club_account = self._bill_ai_motor_club_account(ld, supplier_name)
             accommodation_account = self._bill_ai_accommodation_account(ld)
             training_account = self._bill_ai_training_account(ld, supplier_name)
-            hospitality_account = (motor_club_account or training_account or accommodation_account
+            shipping_account = self._bill_ai_shipping_account(ld, supplier_name, product)
+            hospitality_account = (motor_club_account or training_account or shipping_account or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner))
+            for note in self._bill_ai_take_rule_notes():
+                hints.append(note)
+                warn.append(_("Position \"%(text)s\": %(note)s.", text=ld["description"][:60], note=note))
             for code, found in self._bill_ai_take_wrong_accounts():
                 hints.append(_("Account %(code)s is \"%(name)s\": not used for this rule", code=code, name=found))
                 warn.append(_("Position \"%(text)s\": account %(code)s is \"%(name)s\" and does not fit the rule; "
@@ -876,6 +880,7 @@ class AccountMove(models.Model):
                 account = hospitality_account
                 hints.append(_("Motor club account") if motor_club_account else
                              _("Training account") if training_account else
+                             _("Postage account") if shipping_account else
                              _("Accommodation account") if accommodation_account else _("Hospitality expense account"))
                 if hospitality_account.id in self.env.cr.__dict__.get("bill_ai_new_accounts", ()):
                     hints.append(_("Account created automatically: %s", hospitality_account.code))

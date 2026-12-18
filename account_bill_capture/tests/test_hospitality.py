@@ -297,3 +297,80 @@ class TestNameMustFit(BillCase):
         move = self.new_bill(partner=self.supplier)
         self.read_bill(move, answer(lines=[line("Abendessen", 10)], total_net=50.0, total_tax=5.0, total_gross=55.0))
         self.assertNotEqual(move.invoice_line_ids.account_id, foreign)
+
+
+@tagged("post_install", "-at_install")
+class TestShipping(BillCase):
+
+    def partner(self, name):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def test_carrier_names(self):
+        for name in ("Österreichische Post AG", "DHL Express Austria", "DPD Austria GmbH", "GLS Austria", "UPS Österreich",
+                     "TNT Express", "FedEx Express", "Fed Ex"):
+            self.assertEqual(hospitality.carrier(name), "yes", name)
+        for name in ("Hotel Erlebnis-Post - Paier & Nothegger GmbH", "Gruppe Muster GmbH", "Cups Handel", "Postbauer GmbH",
+                     "Muster-Strom GmbH"):
+            self.assertEqual(hospitality.carrier(name), "", name)
+        self.assertEqual(hospitality.carrier("GLS Bank"), "doubt")
+
+    def test_shipping_text(self):
+        for text in ("Versandkosten", "Versandpauschale DE", "Versand und Verpackung", "Porto", "Postgebühr", "Paketgebühr",
+                     "Zustellgebühr", "Lieferpauschale", "Shipping"):
+            self.assertTrue(hospitality.is_shipping_text(text), text)
+        for text in ("Frachtkosten", "Fracht und Versand", "Schraube M6", "Portokasse Auffüllung Fracht"):
+            self.assertFalse(hospitality.is_shipping_text(text), text)
+
+    def booked(self, partner, lines, net, tax):
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=lines, total_net=net, total_tax=tax, total_gross=net + tax))
+        return move
+
+    def test_carrier_bill_and_shipping_line_with_total_unchanged(self):
+        self.company.bill_shipping = True
+        tax20 = self.tax(20)
+        self.company.account_purchase_tax_id = tax20
+        account = self.named_account("2755", "Postgebühren, Versandkosten")
+        account.tax_ids = tax20
+        self.post_history(self.partner("Österreichische Post AG"), "alt", account=self.expense_account("5010"))
+        move = self.booked(self.partner("Österreichische Post AG"),
+                           [line("Briefsendungen", 20, 100.0), line("Paket", 0, 50.0)], 150.0, 20.0)
+        for row in move.invoice_line_ids:
+            self.assertEqual(row.account_id, account)
+        self.assertEqual(move.amount_total, 170.0)
+        self.assertEqual(move.amount_tax, 20.0)
+        # shipping line on another bill: only that line, the rest stays; a line with a product stays as well
+        other = self.booked(self.supplier, [line("Schraube M6", 20, 100.0), line("Versandkosten", 20, 10.0)], 110.0, 22.0)
+        accounts = {l.name: l.account_id for l in other.invoice_line_ids}
+        self.assertEqual(accounts["Versandkosten"], account)
+        self.assertNotEqual(accounts["Schraube M6"], account)
+        self.assertEqual(other.amount_total, 132.0)
+        zero = self.booked(self.supplier, [line("Porto", 0, 5.0)], 5.0, 0.0)
+        self.assertEqual(zero.invoice_line_ids.account_id, account)
+        self.assertEqual((zero.amount_total, zero.amount_tax), (5.0, 0.0))
+
+    def test_hotel_post_and_bank_are_not_booked(self):
+        self.company.bill_shipping = True
+        self.tax(10)
+        self.named_account("2755", "Postgebühren, Versandkosten")
+        hotel = self.booked(self.partner("Hotel Erlebnis-Post - Paier & Nothegger GmbH"), [line("Zimmer", 10, 100.0)], 100.0, 10.0)
+        self.assertNotEqual(hotel.invoice_line_ids.account_id.code, "2755")
+        bank = self.booked(self.partner("GLS Bank"), [line("Gebühr", 0, 10.0)], 10.0, 0.0)
+        self.assertNotEqual(bank.invoice_line_ids.account_id.code, "2755")
+        self.assertIn("ambiguous", bank.invoice_line_ids.bill_ai_hint)
+
+    def test_created_once_off_by_default_and_foreign_name(self):
+        self.assertFalse(self.company.bill_shipping)
+        move = self.booked(self.partner("DHL Express"), [line("Paket", 0, 10.0)], 10.0, 0.0)
+        self.assertNotEqual(move.invoice_line_ids.account_id.code, "2755")
+        self.company.bill_shipping = True
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "2755"), ("company_ids", "in", self.company.id)]).unlink()
+        self.booked(self.partner("DHL Express"), [line("Paket", 0, 10.0)], 10.0, 0.0)
+        self.booked(self.partner("DPD Austria"), [line("Paket", 0, 10.0)], 10.0, 0.0)
+        self.assertEqual(Account.search_count([("code", "=", "2755"), ("company_ids", "in", self.company.id)]), 1)
+        made = Account.search([("code", "=", "2755"), ("company_ids", "in", self.company.id)])
+        made.name = "Mieten"                                                # a foreign name under the code
+        again = self.booked(self.partner("GLS Austria"), [line("Paket", 0, 10.0)], 10.0, 0.0)
+        self.assertNotEqual(again.invoice_line_ids.account_id, made)
+        self.assertIn("2755", again.invoice_line_ids.bill_ai_hint)

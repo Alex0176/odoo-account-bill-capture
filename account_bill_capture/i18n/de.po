@@ -1878,3 +1878,35 @@ msgstr "Konto %(code)s ist „%(name)s“: für diese Regel nicht verwendet"
 #. module: account_bill_capture
 msgid "Position \"%(text)s\": account %(code)s is \"%(name)s\" and does not fit the rule; set the account code in the settings."
 msgstr "Position „%(text)s“: Konto %(code)s ist „%(name)s“ und passt nicht zur Regel; bitte den Kontocode in den Einstellungen setzen."
+
+#. module: account_bill_capture
+msgid "Postage and shipping to their own account"
+msgstr "Porto und Versand auf eigenes Konto"
+
+#. module: account_bill_capture
+msgid "Bills of parcel and postal carriers (Österreichische Post, DHL, DPD, GLS, UPS, TNT, FedEx) and shipping cost lines of other bills (shipping, postage; not freight and not lines with a product) are proposed on the postage account. The tax stays as read. A missing account is created once."
+msgstr "Rechnungen von Paket- und Postdienstleistern (Österreichische Post, DHL, DPD, GLS, UPS, TNT, FedEx) und Versandkosten-Zeilen anderer Rechnungen (Versand, Porto; nicht Fracht und nicht Zeilen mit Produkt) werden auf das Postkonto vorbelegt. Die Steuer bleibt wie gelesen. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Postage account code"
+msgstr "Kontocode Porto"
+
+#. module: account_bill_capture
+msgid "Postage account"
+msgstr "Postkonto"
+
+#. module: account_bill_capture
+msgid "Postage and shipping"
+msgstr "Porto und Versand"
+
+#. module: account_bill_capture
+msgid "Bills of parcel and postal carriers and shipping cost lines go to the postage account."
+msgstr "Rechnungen von Paket- und Postdienstleistern und Versandkosten-Zeilen kommen auf das Postkonto."
+
+#. module: account_bill_capture
+msgid "Supplier name looks like a carrier but is ambiguous: not booked on postage"
+msgstr "Lieferantenname sieht nach Paketdienst aus, ist aber mehrdeutig: nicht auf Porto gebucht"
+
+#. module: account_bill_capture
+msgid "Position \"%(text)s\": %(note)s."
+msgstr "Position „%(text)s“: %(note)s."

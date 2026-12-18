@@ -3,7 +3,7 @@
 import logging
 import re
 
-from odoo import Command, models
+from odoo import Command, _, models
 
 from ..engine import hospitality
 
@@ -20,6 +20,7 @@ FITS = {
 
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
 MOTOR_CLUB_NAME = "PKW-Betriebsaufwand"
+SHIPPING_NAME = "Postgebühren, Versandkosten"
 TRAINING_NAME = "Aus- und Fortbildung"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
@@ -65,6 +66,28 @@ class AccountMoveHospitality(models.Model):
             return self.env["account.account"]
         rate = line_data.get("tax_rate")
         return self._bill_ai_account_by_code(code, TRAINING_NAME, int(round(rate)) if rate else 0, "training")
+
+    def _bill_ai_shipping_account(self, line_data, supplier_name, product):
+        """Postage account: every line of a carrier bill, and shipping cost lines (without a product) of other
+        bills. A name that is ambiguous is not booked: a hint tells why."""
+        company = self.company_id
+        code = (company.bill_shipping_code or "").strip()
+        if not (company.bill_shipping and code):
+            return self.env["account.account"]
+        kind = hospitality.carrier(supplier_name)
+        if kind == "doubt":
+            self._bill_ai_note_rule(_("Supplier name looks like a carrier but is ambiguous: not booked on postage"))
+            return self.env["account.account"]
+        if not (kind == "yes" or (not product and hospitality.is_shipping_text(line_data.get("description")))):
+            return self.env["account.account"]
+        rate = line_data.get("tax_rate")
+        return self._bill_ai_account_by_code(code, SHIPPING_NAME, 0, "shipping")
+
+    def _bill_ai_note_rule(self, text):
+        self.env.cr.__dict__.setdefault("bill_ai_rule_notes", []).append(text)
+
+    def _bill_ai_take_rule_notes(self):
+        return self.env.cr.__dict__.pop("bill_ai_rule_notes", [])
 
     def _bill_ai_local_tax_line(self, line_data):
         """The local accommodation tax (Ortstaxe ...) without purchase tax: booked on the accommodation account

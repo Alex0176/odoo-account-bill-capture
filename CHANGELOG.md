@@ -2,6 +2,11 @@
 
 All notable changes of `account_bill_capture`. Versions follow the Odoo scheme `19.0.x.y.z`.
 
+## 19.0.1.8.0
+
+### Added
+- Postage and shipping: with the setting *Postage and shipping* (off by default, per company) every line of a bill from a parcel or postal carrier (Österreichische Post, Deutsche Post, DHL, DPD, GLS, UPS, TNT, FedEx; whole names only, so "Hotel Erlebnis-Post" is not a carrier) and the shipping cost lines of other bills (Versandkosten, Versandpauschale, Versand und Verpackung, Porto, Postgebühr, Paketgebühr, Zustellgebühr, Lieferpauschale, Shipping) are proposed on the postage account (code 2755 "Postgebühren, Versandkosten", changeable). Freight is not taken, lines with a product stay as they are. The tax stays as read, total and tax of the bill do not change. A name that looks like a carrier and like something else (for example "GLS Bank") is not booked: the line gets a hint.
+
 ## 19.0.1.7.1
 
 ### Fixed

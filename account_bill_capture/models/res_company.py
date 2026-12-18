@@ -57,6 +57,12 @@ class ResCompany(models.Model):
              "account, whatever the history of the supplier says. The tax stays as read. A missing account is "
              "created once.")
     bill_training_code = fields.Char(string="Training account code", default="7770")
+    bill_shipping = fields.Boolean(
+        string="Postage and shipping to their own account",
+        help="Bills of parcel and postal carriers (Österreichische Post, DHL, DPD, GLS, UPS, TNT, FedEx) and shipping "
+             "cost lines of other bills (shipping, postage; not freight and not lines with a product) are proposed "
+             "on the postage account. The tax stays as read. A missing account is created once.")
+    bill_shipping_code = fields.Char(string="Postage account code", default="2755")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

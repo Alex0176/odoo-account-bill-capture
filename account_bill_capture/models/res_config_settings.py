@@ -19,6 +19,8 @@ class ResConfigSettings(models.TransientModel):
     bill_motor_club_code = fields.Char(related="company_id.bill_motor_club_code", readonly=False)
     bill_training = fields.Boolean(related="company_id.bill_training", readonly=False)
     bill_training_code = fields.Char(related="company_id.bill_training_code", readonly=False)
+    bill_shipping = fields.Boolean(related="company_id.bill_shipping", readonly=False)
+    bill_shipping_code = fields.Char(related="company_id.bill_shipping_code", readonly=False)
     bill_supplier_price_update = fields.Selection(related="company_id.bill_supplier_price_update", readonly=False)
     bill_price_change_limit = fields.Float(related="company_id.bill_price_change_limit", readonly=False)
     bill_update_standard_price = fields.Boolean(related="company_id.bill_update_standard_price", readonly=False)

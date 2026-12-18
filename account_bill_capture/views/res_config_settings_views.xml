@@ -48,6 +48,13 @@
                         <label for="bill_training_code"/> <field name="bill_training_code"/>
                     </div>
                 </setting>
+                <setting id="bill_shipping" string="Postage and shipping" company_dependent="1"
+                         help="Bills of parcel and postal carriers and shipping cost lines go to the postage account.">
+                    <field name="bill_shipping"/>
+                    <div class="mt-2" invisible="not bill_shipping">
+                        <label for="bill_shipping_code"/> <field name="bill_shipping_code"/>
+                    </div>
+                </setting>
                 <setting id="bill_supplier_price_update" string="Vendor prices on products" company_dependent="1"
                          help="The price of a bill is entered on the vendor list of the product (all vendors stay).">
                     <field name="bill_supplier_price_update"/>

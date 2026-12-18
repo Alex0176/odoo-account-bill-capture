@@ -68,3 +68,30 @@ _TRAIN = re.compile("|".join(TRAINING_SUPPLIER), re.I)
 
 def is_training_supplier(supplier_name):
     return bool(_TRAIN.search(supplier_name or ""))
+
+
+# parcel and postal carriers: whole names only ("Hotel Erlebnis-Post" is not a carrier)
+CARRIER = (r"\b(dhl|dpd|tnt|gls|ups|fedex)\b", r"\bfed\s+ex\b", r"[oö]sterreichische\s+post", r"\bpost\s+ag\b",
+           r"\bdeutsche\s+post\b")
+CARRIER_DOUBT = (r"\bbank\b", r"versicherung", r"\bhotel\b", r"gasthof", r"gasthaus", r"restaurant", r"apotheke",
+                 r"immobilien", r"energie", r"\bpension\b")
+SHIPPING_TEXT = (r"versandkosten", r"versandpauschale", r"versand\s*(und|&)\s*verpackung", r"\bporto\b", r"portokosten",
+                 r"postgeb[uü]hr", r"paketgeb[uü]hr", r"zustellgeb[uü]hr", r"versandgeb[uü]hr", r"lieferpauschale",
+                 r"\bshipping\b")
+_CARRIER = re.compile("|".join(CARRIER), re.I)
+_CARRIER_DOUBT = re.compile("|".join(CARRIER_DOUBT), re.I)
+_SHIP_TEXT = re.compile("|".join(SHIPPING_TEXT), re.I)
+
+
+def carrier(supplier_name):
+    """``"yes"`` for a carrier, ``"doubt"`` when the name looks like one but also like something else, else ``""``."""
+    name = supplier_name or ""
+    if not _CARRIER.search(name):
+        return ""
+    return "doubt" if _CARRIER_DOUBT.search(name) else "yes"
+
+
+def is_shipping_text(line_text):
+    """A shipping cost line (freight is booked elsewhere and not taken)."""
+    text = line_text or ""
+    return bool(_SHIP_TEXT.search(text)) and "fracht" not in text.lower()
