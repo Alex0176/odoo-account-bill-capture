@@ -255,3 +255,16 @@ def trip_place(line_text):
     if _AUSTRIAN.search(text):
         return "domestic"
     return ""
+
+
+# fees of public authorities (stamp duty, administrative charges): no purchase tax, never the history of the supplier
+OFFICIAL_FEE = (r"stempelgeb[uü]hr", r"bundesstempel", r"stempelmarke", r"verwaltungsabgabe", r"kommissionsgeb[uü]hr",
+                r"eingabe(n)?geb[uü]hr", r"beilagengeb[uü]hr", r"zeugnisgeb[uü]hr", r"gerichtsgeb[uü]hr",
+                r"bundesgeb[uü]hr", r"landesverwaltungsabgabe", r"geb[uü]hrengesetz", r"\bgebg\b",
+                r"gem(\.|[aä](ss|ß))\s*tp\s*\d+", r"\btarifpost\s*\d+", r"\bstamp\s+duty\b")
+_FEE = re.compile("|".join(OFFICIAL_FEE), re.I)
+
+
+def is_official_fee(line_text):
+    """A fee of a public authority: stamp duty, administrative charge, a charge under a tariff item (TP)."""
+    return bool(_FEE.search(line_text or ""))

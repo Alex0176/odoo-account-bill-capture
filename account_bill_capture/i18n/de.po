@@ -2090,3 +2090,27 @@ msgstr "Laufende Lesungen"
 #. module: account_bill_capture
 msgid "Bill reading in progress"
 msgstr "Beleg wird gerade gelesen"
+
+#. module: account_bill_capture
+msgid "Fees of public authorities to their own account"
+msgstr "Behördengebühren auf eigenes Konto"
+
+#. module: account_bill_capture
+msgid "Lines of a bill that read as a fee of a public authority (Stempelgebühr, Bundesstempelgebühr, Verwaltungsabgabe, Kommissionsgebühr, a charge under a tariff item such as 'gemäß TP 30') and carry no purchase tax are proposed on the account for fees and duties, whatever the history of the supplier says. The line stays without tax. Fees that belong to an investment are moved to the asset by hand. A missing account is created once."
+msgstr "Zeilen einer Rechnung, die sich als Gebühr einer Behörde lesen (Stempelgebühr, Bundesstempelgebühr, Verwaltungsabgabe, Kommissionsgebühr, eine Gebühr nach Tarifpost wie „gemäß TP 30“) und keine Vorsteuer tragen, werden auf das Konto für Gebühren und Abgaben vorbelegt, egal was die Historie des Lieferanten sagt. Die Zeile bleibt ohne Steuer. Gebühren, die zu einer Investition gehören, werden von Hand auf die Anlage umgebucht. Ein fehlendes Konto wird einmal angelegt."
+
+#. module: account_bill_capture
+msgid "Fees and duties account code"
+msgstr "Kontocode Gebühren und Abgaben"
+
+#. module: account_bill_capture
+msgid "Fees of public authorities"
+msgstr "Behördengebühren"
+
+#. module: account_bill_capture
+msgid "Stamp duty and administrative charges without tax go to the account for fees and duties."
+msgstr "Stempelgebühren und Verwaltungsabgaben ohne Steuer kommen auf das Konto für Gebühren und Abgaben."
+
+#. module: account_bill_capture
+msgid "Fees and duties account"
+msgstr "Konto Gebühren und Abgaben"

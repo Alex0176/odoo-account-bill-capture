@@ -89,6 +89,14 @@ class ResCompany(models.Model):
              "the trip is domestic or abroad nothing is booked and a hint is set. Taxi and car trips are not taken.")
     bill_travel_code = fields.Char(string="Travel account code, domestic", default="7340")
     bill_travel_code_foreign = fields.Char(string="Travel account code, abroad", default="7341")
+    bill_official_fee = fields.Boolean(
+        string="Fees of public authorities to their own account",
+        help="Lines of a bill that read as a fee of a public authority (Stempelgebühr, Bundesstempelgebühr, "
+             "Verwaltungsabgabe, Kommissionsgebühr, a charge under a tariff item such as 'gemäß TP 30') and carry no "
+             "purchase tax are proposed on the account for fees and duties, whatever the history of the supplier "
+             "says. The line stays without tax. Fees that belong to an investment are moved to the asset by hand. "
+             "A missing account is created once.")
+    bill_official_fee_code = fields.Char(string="Fees and duties account code", default="7180")
     bill_supplier_price_update = fields.Selection([
         ("off", "Off"),
         ("post", "When the bill is posted"),

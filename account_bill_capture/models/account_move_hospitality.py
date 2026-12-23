@@ -20,6 +20,7 @@ FITS = {
     "motor_club": r"pkw|kfz|fahrzeug|vehicle|\bcar\b|motor",
     "training": r"ausbildung|fortbildung|schulung|weiterbildung|training|education|vocational",
     "shipping": r"post|versand|porto|shipping|postage|courier",
+    "official_fee": r"geb[uü]hr|abgabe|stempel|\bfees?\b|\bduty\b|\bduties\b",
 }
 
 ACCOMMODATION_NAME = "Tages- und Nächtigungsgelder Inland"
@@ -30,6 +31,7 @@ SERVICES_NAME = "Fremdleistungen"
 TELECOM_NAME = "Telefon- und Internetgebühren"
 TRAVEL_NAMES = {"domestic": "Aufwand für Fahrten Inland", "foreign": "Aufwand für Fahrten Ausland"}
 TRAINING_NAME = "Aus- und Fortbildung"
+OFFICIAL_FEE_NAME = "Gebühren und Abgaben (Behörden)"
 NAMES = {20: "Bewirtungsaufwand (100 % abzugsfähig)", 10: "Bewirtungsaufwand (100 % abzugsfähig) 10%"}
 
 
@@ -97,6 +99,20 @@ class AccountMoveHospitality(models.Model):
             return self.env["account.account"]
         rate = line_data.get("tax_rate")
         return self._bill_ai_account_by_code(code, SHIPPING_NAME, 0, "shipping")
+
+    def _bill_ai_official_fee_line(self, line_data):
+        """A fee of a public authority without purchase tax: the line stays without tax."""
+        company = self.company_id
+        rate = line_data.get("tax_rate")
+        return bool(company.bill_official_fee and (company.bill_official_fee_code or "").strip()
+                    and (rate is None or abs(rate) < 0.001)
+                    and hospitality.is_official_fee(line_data.get("description")))
+
+    def _bill_ai_official_fee_account(self, line_data):
+        if not self._bill_ai_official_fee_line(line_data):
+            return self.env["account.account"]
+        return self._bill_ai_account_by_code(
+            self.company_id.bill_official_fee_code.strip(), OFFICIAL_FEE_NAME, 0, "official_fee")
 
     def _bill_ai_note_rule(self, text):
         self.env.cr.__dict__.setdefault("bill_ai_rule_notes", []).append(text)

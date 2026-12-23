@@ -901,6 +901,9 @@ class AccountMove(models.Model):
                                    or vehicle_account or telecom_account or travel_account
                                    or accommodation_account
                                    or self._bill_ai_hospitality_account(ld, partner, menu_lines))
+            fee_account = self._bill_ai_official_fee_account(ld)
+            if fee_account:  # a fee of a public authority goes first, whoever the supplier is
+                hospitality_account = fee_account
             services_account = False
             if not hospitality_account:  # last in line: every other rule goes first
                 services_account = self._bill_ai_services_account(ld, partner, product)
@@ -914,7 +917,8 @@ class AccountMove(models.Model):
                               "set the account code in the settings.", text=ld["description"][:60], code=code, name=found))
             if hospitality_account:
                 account = hospitality_account
-                hints.append(_("Motor club account") if motor_club_account else
+                hints.append(_("Fees and duties account") if fee_account else
+                             _("Motor club account") if motor_club_account else
                              _("Vehicle account") if vehicle_account else
                              _("Telephone account") if telecom_account else
                              _("Travel account") if travel_account else
@@ -943,6 +947,7 @@ class AccountMove(models.Model):
                     hints.append(_("Product missing"))
                     account = account or usual_account
             if (self._bill_ai_local_tax_line(ld) or self._bill_ai_motor_club_line(ld, supplier_name)
+                    or self._bill_ai_official_fee_line(ld)
                     or (travel_account and travel_kind == "foreign")):  # the local tax has no purchase tax, whatever the account proposes
                 taxes, tax_problem = self.env["account.tax"], ""
             if tax_problem:

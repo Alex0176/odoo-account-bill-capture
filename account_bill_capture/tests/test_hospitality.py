@@ -935,3 +935,67 @@ class TestFreightIsShipping(BillCase):
         freight = move.invoice_line_ids.filtered(lambda l: l.name.startswith("Fracht"))
         self.assertFalse(freight.tax_ids)
         self.assertEqual(move.amount_total, 263.73)
+
+
+@tagged("post_install", "-at_install")
+class TestOfficialFee(BillCase):
+
+    def partner(self, name):
+        return self.partner_ctx.create({"name": name, "is_company": True, "supplier_rank": 1, "company_id": False})
+
+    def booked(self, partner, lines, net, tax):
+        move = self.new_bill(partner=partner)
+        self.read_bill(move, answer(lines=lines, total_net=net, total_tax=tax, total_gross=net + tax))
+        return move
+
+    def test_fee_text(self):
+        for text in ("Barauslagen Bundesstempelgebühr - Einreichpläne", "Stempelgebühr", "Bundesstempelmarke",
+                     "Verwaltungsabgabe gemäß TP 30 für die Errichtung eines Gittermastens", "Kommissionsgebühr",
+                     "Eingabengebühr", "Gebühr gem. TP 6 GebG", "Gerichtsgebühr"):
+            self.assertTrue(hospitality.is_official_fee(text), text)
+        for text in ("Parkgebühr", "Kontoführungsgebühr", "Postgebühr", "Mahngebühr", "Lizenzgebühr Software",
+                     "Barauslagen Porto", "Abgabe Altpapier", "Schraube M6"):
+            self.assertFalse(hospitality.is_official_fee(text), text)
+
+    def test_municipality_bill_goes_to_fees_whatever_the_history(self):
+        self.company.bill_official_fee = True
+        self.tax(20)
+        account = self.named_account("7180", "Gebühren und Abgaben (Behörden)")
+        town = self.partner("Marktgemeinde Musterdorf")
+        self.post_history(town, "Barauslagen Bundesstempelgebühr - Ansuchen", account=self.expense_account("5010"))
+        move = self.booked(town, [line("Barauslagen Bundesstempelgebühr - Ansuchen", 0, 21.0),
+                                  line("Verwaltungsabgabe gemäß TP 29 für die Errichtung eines Lagercontainers", None, 240.0)],
+                           261.0, 0.0)
+        for row in move.invoice_line_ids:
+            self.assertEqual(row.account_id, account, row.name)
+            self.assertFalse(row.tax_ids)
+            self.assertIn("Fees and duties account", row.bill_ai_hint)
+        self.assertEqual((move.amount_total, move.amount_tax), (261.0, 0.0))
+
+    def test_taxed_line_other_text_and_switch_off(self):
+        self.tax(20)
+        account = self.named_account("7180", "Gebühren und Abgaben (Behörden)")
+        town = self.partner("Marktgemeinde Musterdorf")
+        self.assertFalse(self.company.bill_official_fee)
+        off = self.booked(town, [line("Stempelgebühr", 0, 14.3)], 14.3, 0.0)
+        self.assertNotEqual(off.invoice_line_ids.account_id, account)
+        self.company.bill_official_fee = True
+        mixed = self.booked(town, [line("Stempelgebühr", 20, 10.0), line("Wassergebühr", 0, 30.0)], 40.0, 2.0)
+        for row in mixed.invoice_line_ids:
+            self.assertNotEqual(row.account_id, account, row.name)
+
+    def test_account_created_once_and_foreign_name_refused(self):
+        self.company.bill_official_fee = True
+        Account = self.env["account.account"]
+        Account.search([("code", "=", "7180"), ("company_ids", "in", self.company.id)]).unlink()
+        town = self.partner("Marktgemeinde Musterdorf")
+        self.booked(town, [line("Stempelgebühr", 0, 14.3)], 14.3, 0.0)
+        self.booked(town, [line("Verwaltungsabgabe", 0, 20.0)], 20.0, 0.0)
+        made = Account.search([("code", "=", "7180"), ("company_ids", "in", self.company.id)])
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made.account_type, "expense")
+        made.name = "Reisekosten"
+        # another authority: no history that could lead to the same account
+        move = self.booked(self.partner("Bezirkshauptmannschaft Musterbezirk"), [line("Stempelgebühr", 0, 14.3)], 14.3, 0.0)
+        self.assertNotEqual(move.invoice_line_ids.account_id, made)
+        self.assertIn("not used for this rule", move.invoice_line_ids.bill_ai_hint)

@@ -1675,3 +1675,27 @@ msgstr ""
 #: code:addons/account_bill_capture/models/account_move.py:0
 msgid "This bill is being changed right now. Please try again in a moment."
 msgstr ""
+
+#. module: account_bill_capture
+msgid "Fees of public authorities to their own account"
+msgstr ""
+
+#. module: account_bill_capture
+msgid "Lines of a bill that read as a fee of a public authority (Stempelgebühr, Bundesstempelgebühr, Verwaltungsabgabe, Kommissionsgebühr, a charge under a tariff item such as 'gemäß TP 30') and carry no purchase tax are proposed on the account for fees and duties, whatever the history of the supplier says. The line stays without tax. Fees that belong to an investment are moved to the asset by hand. A missing account is created once."
+msgstr ""
+
+#. module: account_bill_capture
+msgid "Fees and duties account code"
+msgstr ""
+
+#. module: account_bill_capture
+msgid "Fees of public authorities"
+msgstr ""
+
+#. module: account_bill_capture
+msgid "Stamp duty and administrative charges without tax go to the account for fees and duties."
+msgstr ""
+
+#. module: account_bill_capture
+msgid "Fees and duties account"
+msgstr ""
